@@ -1,0 +1,20 @@
+# Build against a local oxc worktree instead of the git rev pinned in `oxc-version`.
+#
+#   git -C ../oxc worktree add ../oxc-sync "$(cat oxc-version)"
+#   cargo --config .cargo/config.toml.example check
+#
+# or copy this table into `.cargo/config.toml` locally (do not commit it).
+[patch."https://github.com/oxc-project/oxc"]
+oxc = { path = "../oxc-sync/crates/oxc" }
+oxc_allocator = { path = "../oxc-sync/crates/oxc_allocator" }
+oxc_ast = { path = "../oxc-sync/crates/oxc_ast" }
+oxc_ast_visit = { path = "../oxc-sync/crates/oxc_ast_visit" }
+oxc_codegen = { path = "../oxc-sync/crates/oxc_codegen" }
+oxc_diagnostics = { path = "../oxc-sync/crates/oxc_diagnostics" }
+oxc_ecmascript = { path = "../oxc-sync/crates/oxc_ecmascript" }
+oxc_napi = { path = "../oxc-sync/crates/oxc_napi" }
+oxc_parser = { path = "../oxc-sync/crates/oxc_parser" }
+oxc_semantic = { path = "../oxc-sync/crates/oxc_semantic" }
+oxc_span = { path = "../oxc-sync/crates/oxc_span" }
+oxc_str = { path = "../oxc-sync/crates/oxc_str" }
+oxc_syntax = { path = "../oxc-sync/crates/oxc_syntax" }

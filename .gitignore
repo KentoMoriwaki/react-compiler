@@ -1,0 +1,7 @@
+target/
+**/*.rs.bk
+**/*.wasm
+node_modules/
+/napi/*/npm-dir
+.pnpm-store
+.claude/*

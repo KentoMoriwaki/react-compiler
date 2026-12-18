@@ -13,12 +13,12 @@
     "typescript"
   ],
   "homepage": "https://oxc.rs",
-  "bugs": "https://github.com/oxc-project/oxc/issues",
+  "bugs": "https://github.com/oxc-project/react-compiler/issues",
   "license": "MIT",
   "author": "Boshen and oxc contributors",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/oxc-project/oxc.git",
+    "url": "git+https://github.com/oxc-project/react-compiler.git",
     "directory": "napi/transform-react"
   },
   "funding": {

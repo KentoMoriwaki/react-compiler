@@ -1,0 +1,19 @@
+{
+  "experimentalOperatorPosition": "start",
+  "ignorePatterns": [
+    "**/tests/**",
+    "**/fixtures/**",
+    "**/CHANGELOG.md",
+    "**/*.snap.md",
+    "**/DIVERGENCES.md",
+    "napi/transform-react/index.js",
+    "napi/transform-react/index.d.ts",
+    "napi/transform-react/*.wasi.d.cts",
+    "napi/transform-react/*.wasi-browser.js",
+    "napi/transform-react/*.wasi.cjs",
+    "napi/transform-react/*.wasip1*",
+    "napi/transform-react/wasi-worker-browser.mjs",
+    "napi/transform-react/wasi-worker.mjs",
+    "napi/transform-react/browser.js",
+  ],
+}
