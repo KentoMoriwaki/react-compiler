@@ -233,7 +233,7 @@ importers:
         version: 8.1.8
       '@babel/parser':
         specifier: ^8.1.5
-        version: 8.1.8
+        version: 8.1.9
       '@babel/plugin-transform-modules-commonjs':
         specifier: ^8.1.5
         version: 8.1.5(@babel/core@8.1.8)
@@ -445,6 +445,11 @@ packages:
 
   '@babel/parser@8.1.8':
     resolution: {integrity: sha512-vkFZwndN5f1M+pAPAYVqZo8G00Sc4UA3YnHfPbv5yKAgyPq6PwmDnX/W16/7cW3/p52EF1S6aoh+Ex8oSEGo3w==}
+    engines: {node: ^22.18.0 || >=24.11.0}
+    hasBin: true
+
+  '@babel/parser@8.1.9':
+    resolution: {integrity: sha512-TzWdWYNtpmAFzJ/CVivK0FpOSUuh0DpYrPYFPp7jFv3TzNEmPJwLDtPXLx/4owCcQPQTdvIFJDRIl6Xpf5fmXw==}
     engines: {node: ^22.18.0 || >=24.11.0}
     hasBin: true
 
@@ -2625,6 +2630,10 @@ snapshots:
       '@babel/types': 7.29.20
 
   '@babel/parser@8.1.8':
+    dependencies:
+      '@babel/types': 8.1.8
+
+  '@babel/parser@8.1.9':
     dependencies:
       '@babel/types': 8.1.8
 
