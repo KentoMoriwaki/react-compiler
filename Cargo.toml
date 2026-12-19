@@ -127,21 +127,21 @@ oxc_react_compiler = { path = "crates/oxc_react_compiler" }
 
 # Oxc crates, pinned to the commit in `oxc-version` (keep them in sync; see `just sync-from-oxc`).
 # For local development against an oxc checkout, see `.cargo/config.toml.example`.
-oxc = { git = "https://github.com/oxc-project/oxc", rev = "2788916e54c0cde5fcaed0ee072061d0f6bed2d4" }
-oxc_allocator = { git = "https://github.com/oxc-project/oxc", rev = "2788916e54c0cde5fcaed0ee072061d0f6bed2d4" }
-oxc_ast = { git = "https://github.com/oxc-project/oxc", rev = "2788916e54c0cde5fcaed0ee072061d0f6bed2d4" }
-oxc_ast_visit = { git = "https://github.com/oxc-project/oxc", rev = "2788916e54c0cde5fcaed0ee072061d0f6bed2d4" }
-oxc_codegen = { git = "https://github.com/oxc-project/oxc", rev = "2788916e54c0cde5fcaed0ee072061d0f6bed2d4", default-features = false }
-oxc_diagnostics = { git = "https://github.com/oxc-project/oxc", rev = "2788916e54c0cde5fcaed0ee072061d0f6bed2d4" }
-oxc_ecmascript = { git = "https://github.com/oxc-project/oxc", rev = "2788916e54c0cde5fcaed0ee072061d0f6bed2d4" }
-oxc_napi = { git = "https://github.com/oxc-project/oxc", rev = "2788916e54c0cde5fcaed0ee072061d0f6bed2d4" }
-oxc_parser = { git = "https://github.com/oxc-project/oxc", rev = "2788916e54c0cde5fcaed0ee072061d0f6bed2d4", features = [
+oxc = { git = "https://github.com/oxc-project/oxc", rev = "d5b3bf5471734b0151e929dc36aca02a3dc7b3b3" }
+oxc_allocator = { git = "https://github.com/oxc-project/oxc", rev = "d5b3bf5471734b0151e929dc36aca02a3dc7b3b3" }
+oxc_ast = { git = "https://github.com/oxc-project/oxc", rev = "d5b3bf5471734b0151e929dc36aca02a3dc7b3b3" }
+oxc_ast_visit = { git = "https://github.com/oxc-project/oxc", rev = "d5b3bf5471734b0151e929dc36aca02a3dc7b3b3" }
+oxc_codegen = { git = "https://github.com/oxc-project/oxc", rev = "d5b3bf5471734b0151e929dc36aca02a3dc7b3b3", default-features = false }
+oxc_diagnostics = { git = "https://github.com/oxc-project/oxc", rev = "d5b3bf5471734b0151e929dc36aca02a3dc7b3b3" }
+oxc_ecmascript = { git = "https://github.com/oxc-project/oxc", rev = "d5b3bf5471734b0151e929dc36aca02a3dc7b3b3" }
+oxc_napi = { git = "https://github.com/oxc-project/oxc", rev = "d5b3bf5471734b0151e929dc36aca02a3dc7b3b3" }
+oxc_parser = { git = "https://github.com/oxc-project/oxc", rev = "d5b3bf5471734b0151e929dc36aca02a3dc7b3b3", features = [
   "regular_expression",
 ] }
-oxc_semantic = { git = "https://github.com/oxc-project/oxc", rev = "2788916e54c0cde5fcaed0ee072061d0f6bed2d4" }
-oxc_span = { git = "https://github.com/oxc-project/oxc", rev = "2788916e54c0cde5fcaed0ee072061d0f6bed2d4" }
-oxc_str = { git = "https://github.com/oxc-project/oxc", rev = "2788916e54c0cde5fcaed0ee072061d0f6bed2d4" }
-oxc_syntax = { git = "https://github.com/oxc-project/oxc", rev = "2788916e54c0cde5fcaed0ee072061d0f6bed2d4" }
+oxc_semantic = { git = "https://github.com/oxc-project/oxc", rev = "d5b3bf5471734b0151e929dc36aca02a3dc7b3b3" }
+oxc_span = { git = "https://github.com/oxc-project/oxc", rev = "d5b3bf5471734b0151e929dc36aca02a3dc7b3b3" }
+oxc_str = { git = "https://github.com/oxc-project/oxc", rev = "d5b3bf5471734b0151e929dc36aca02a3dc7b3b3" }
+oxc_syntax = { git = "https://github.com/oxc-project/oxc", rev = "d5b3bf5471734b0151e929dc36aca02a3dc7b3b3" }
 
 # Oxc crates published from separate repos.
 oxc_index = { version = "5.0.0", features = ["nonmax", "serde"] }
@@ -152,6 +152,7 @@ cow-utils = "0.1.3"
 indexmap = "2"
 insta = "1.48.0"
 lazy-regex = "3.6.0"
+memchr = "2.8.2"
 mimalloc-safe = "0.2.0"
 napi = { version = "3" }
 napi-build = "2"
