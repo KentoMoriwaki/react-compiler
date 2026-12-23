@@ -1,0 +1,220 @@
+// limits: Rules of React に沿っているが、memo-lint を通せないかもしれない書き方
+import { createContext, use, useEffect, useEffectEvent, useImperativeHandle, useRef, useState } from "react";
+import { getCoreRowModel, useReactTable } from "@tanstack/react-table";
+import { useVirtualizer } from "@tanstack/react-virtual";
+import { useForm } from "react-hook-form";
+import { compute, fallback, fetchIt, List, log, mergeRefs, observe, observeSize, Row } from "./lib";
+
+const Ctx = createContext(null);
+
+// ---- ライブラリ
+export function L01Table({ data, columns }) {
+  const table = useReactTable({ data, columns, getCoreRowModel: getCoreRowModel() });
+  return <List items={table.getRowModel().rows} />;
+}
+export function L02Virtual({ items }) {
+  const parentRef = useRef(null);
+  const v = useVirtualizer({ count: items.length, getScrollElement: () => parentRef.current, estimateSize: () => 30 });
+  return (
+    <div ref={parentRef}>
+      <List items={v.getVirtualItems()} />
+    </div>
+  );
+}
+export function L03FormWatch() {
+  const { register, watch } = useForm();
+  const name = watch("name");
+  return <input {...register("name")} placeholder={name} />;
+}
+export function L03bFormNoWatch() {
+  const { register, handleSubmit } = useForm();
+  return (
+    <form onSubmit={handleSubmit(log)}>
+      <input {...register("name")} />
+    </form>
+  );
+}
+
+// ---- ref
+export function L04MergeRefs({ ref }) {
+  const local = useRef(null);
+  return <div ref={mergeRefs(local, ref)} />;
+}
+export function L05LazyRef() {
+  const playerRef = useRef(null);
+  if (playerRef.current === null) {
+    playerRef.current = compute();
+  }
+  return <button onClick={() => playerRef.current.play()} />;
+}
+export function L17PassRefToFn() {
+  const ref = useRef(null);
+  const handlers = observe(ref);
+  return <div ref={ref} {...handlers} />;
+}
+function useBoxRef() {
+  const boxRef = useRef(null);
+  return boxRef;
+}
+export function L14RefFromHook() {
+  const boxRef = useBoxRef();
+  return <div ref={boxRef} onClick={() => { boxRef.current = null; }} />;
+}
+function useBox() {
+  const r = useRef(null);
+  return r;
+}
+export function L14bRefFromHookNoSuffix() {
+  const box = useBox();
+  return <div ref={box} onClick={() => { box.current = null; }} />;
+}
+export function L44ChildWritesRefProp({ draggingRef, path }) {
+  return <div onDragStart={() => { draggingRef.current = path; }} />;
+}
+export function L44bChildWritesRefPropNoSuffix({ dragging, path }) {
+  return <div onDragStart={() => { dragging.current = path; }} />;
+}
+export function L39Imperative({ ref }) {
+  const inputRef = useRef(null);
+  useImperativeHandle(ref, () => ({ focus: () => inputRef.current?.focus() }));
+  return <input ref={inputRef} />;
+}
+export function L40CallbackRef({ onSize }) {
+  return (
+    <div
+      ref={(node) => {
+        const o = observeSize(node, onSize);
+        return () => o.disconnect();
+      }}
+    />
+  );
+}
+
+// ---- state
+export function L06PrevProps({ items }) {
+  const [prev, setPrev] = useState(items);
+  const [sel, setSel] = useState(null);
+  if (items !== prev) {
+    setPrev(items);
+    setSel(null);
+  }
+  return <List items={items} sel={sel} />;
+}
+export function L25AsyncHandler({ save }) {
+  const [busy, setBusy] = useState(false);
+  const onClick = async () => {
+    setBusy(true);
+    await save();
+    setBusy(false);
+  };
+  return <button onClick={onClick} disabled={busy} />;
+}
+export function L34EffectEvent({ url, onLoad }) {
+  const onLoaded = useEffectEvent((d) => onLoad(d, url));
+  useEffect(() => {
+    fetchIt(url).then(onLoaded);
+  }, [url]);
+  return null;
+}
+
+// ---- 構文
+export function L07TryValueBlock({ text }) {
+  let value;
+  try {
+    value = JSON.parse(text)?.items ?? [];
+  } catch {
+    value = [];
+  }
+  return <List items={value} />;
+}
+export function L07bTrySimple({ text }) {
+  let value;
+  try {
+    value = compute(text);
+  } catch {
+    value = fallback();
+  }
+  return <List items={value} />;
+}
+export function L08Getter({ a }) {
+  const obj = {
+    get double() {
+      return a * 2;
+    },
+  };
+  return <Row obj={obj} />;
+}
+export function L09ForEachLet({ items }) {
+  let total = 0;
+  items.forEach((i) => {
+    total += i.n;
+  });
+  return <div>{total}</div>;
+}
+export function L20LetInClosure({ items }) {
+  let found = null;
+  const check = (i) => {
+    if (i.ok) found = i;
+  };
+  items.forEach(check);
+  return <Row found={found} />;
+}
+export function L10HoistedFn({ items }) {
+  const out = helper(items);
+  function helper(xs) {
+    return xs.length;
+  }
+  return <div>{out}</div>;
+}
+export function L11LocalClass({ a }) {
+  class Box {
+    constructor(v) {
+      this.v = v;
+    }
+  }
+  const b = new Box(a);
+  return <Row b={b} />;
+}
+export function L12ForIn({ obj }) {
+  const keys = [];
+  for (const k in obj) keys.push(k);
+  return <List items={keys} />;
+}
+export function L13Delete({ obj }) {
+  const copy = { ...obj };
+  delete copy.secret;
+  return <Row obj={copy} />;
+}
+export function L36GroupBy({ items }) {
+  const groups = {};
+  for (const i of items) {
+    (groups[i.k] ??= []).push(i);
+  }
+  return <Row groups={groups} />;
+}
+export function L23Invariant({ x }) {
+  if (!x) throw new Error("x required");
+  return <Row x={x} />;
+}
+
+// ---- use
+export function L15UseInLoop({ promises }) {
+  const out = [];
+  for (const p of promises) out.push(use(p));
+  return <List items={out} />;
+}
+export function L16CondContext({ show, items }) {
+  const [q] = useState("");
+  const theme = show ? use(Ctx) : null;
+  const visible = compute(items, theme);
+  return <List items={visible} q={q} />;
+}
+export function L16bContextInIf({ show, items }) {
+  const [q] = useState("");
+  let visible = items;
+  if (show) {
+    const theme = use(Ctx);
+    visible = compute(items, theme);
+  }
+  return <List items={visible} q={q} />;
+}

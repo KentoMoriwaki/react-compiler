@@ -1,0 +1,8 @@
+"use no memo";
+// compile: ファイルの先頭の opt-out
+import { useState } from "react";
+
+export function OptOutFile() {
+  const [n] = useState(0);
+  return <div>{n}</div>;
+}

@@ -1,10 +1,11 @@
-name: Release memo-ir fork
+name: Release react-memo-lint
 
-# Builds the npm package for the platforms this fork supports and attaches one
-# tarball holding every binary to a GitHub release. Nothing is published to npm.
+# Builds the compiler for the platforms this fork supports and attaches one
+# react-memo-lint tarball with every binary to a GitHub release. Nothing is
+# published to npm.
 on:
   push:
-    tags: ["memo-ir-v*"]
+    tags: ["react-memo-lint-v*"]
 
 permissions: {}
 
@@ -49,6 +50,12 @@ jobs:
             assert.equal(off.compilationOutcomes[0].memoIr, null);
             assert.equal(JSON.parse(on.compilationOutcomes[0].memoIr).hir.id, "A");
           '
+      - name: Test react-memo-lint
+        working-directory: react-memo-lint
+        run: |
+          npm ci
+          npm run prepare-compiler
+          npm test
       - uses: actions/upload-artifact@v7
         with:
           name: binding-${{ matrix.platform }}
@@ -73,22 +80,14 @@ jobs:
           merge-multiple: true
           path: napi/transform-react
       - name: Pack
-        working-directory: napi/transform-react
+        working-directory: react-memo-lint
         run: |
-          npm pkg set \
-            "version=$(node -p 'require("./package.json").version')-memo-ir.${GITHUB_REF_NAME#memo-ir-v}" \
-            "repository.url=git+https://github.com/$GITHUB_REPOSITORY.git" \
-            "bugs=https://github.com/$GITHUB_REPOSITORY/issues" \
-            "homepage=https://github.com/$GITHUB_REPOSITORY" \
-            'files[]=transform-react.darwin-arm64.node' \
-            'files[]=transform-react.linux-x64-gnu.node'
-          npm pkg delete scripts devDependencies funding publishConfig
-          cp ../../LICENSE .
-          npm pack --ignore-scripts
-          tar -tzf ./*.tgz
+          test "react-memo-lint-v$(node -p 'require("./package.json").version')" = "$GITHUB_REF_NAME"
+          npm run prepare-compiler
+          npm pack
           test "$(tar -tzf ./*.tgz | grep -c '\.node$')" = 2
       - name: Create release
-        working-directory: napi/transform-react
+        working-directory: react-memo-lint
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -96,4 +95,4 @@ jobs:
           gh release create "$GITHUB_REF_NAME" ./*.tgz SHA256SUMS \
             --repo "$GITHUB_REPOSITORY" --verify-tag --prerelease \
             --title "$GITHUB_REF_NAME" \
-            --notes "oxc-transform-react with \`reactCompiler.reportMemoIr\`, a JSON snapshot of the memoization decisions. Unofficial fork build, not affiliated with the React or Oxc teams. Binaries: darwin-arm64, linux-x64-gnu."
+            --notes "See [react-memo-lint](https://github.com/$GITHUB_REPOSITORY/tree/$GITHUB_REF_NAME/react-memo-lint). Unofficial fork build. Binaries: darwin-arm64, linux-x64-gnu."

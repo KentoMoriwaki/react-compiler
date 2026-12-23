@@ -1,0 +1,58 @@
+{
+  "name": "react-memo-lint",
+  "version": "0.1.0",
+  "description": "Find memoization that React Compiler silently gave up on, and build with the same Compiler",
+  "homepage": "https://github.com/KentoMoriwaki/react-compiler/tree/memo-ir/react-memo-lint",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/KentoMoriwaki/react-compiler.git",
+    "directory": "react-memo-lint"
+  },
+  "bin": {
+    "react-memo-lint": "src/cli/main.mjs"
+  },
+  "files": [
+    "compiler",
+    "docs",
+    "src"
+  ],
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./src/index.d.mts",
+      "default": "./src/index.mjs"
+    },
+    "./oxlint": "./src/oxlint.mjs",
+    "./vite": {
+      "types": "./src/vite.d.mts",
+      "default": "./src/vite.mjs"
+    },
+    "./package.json": "./package.json"
+  },
+  "scripts": {
+    "prepare-compiler": "node scripts/prepare-compiler.mjs",
+    "test": "node --test test/*.test.mjs"
+  },
+  "dependencies": {
+    "@babel/core": "7.29.13",
+    "eslint-plugin-react-hooks": "7.1.1"
+  },
+  "devDependencies": {
+    "oxlint": "1.99.0",
+    "typescript": "6.0.3",
+    "vite": "8.3.8"
+  },
+  "peerDependencies": {
+    "typescript": ">=5.9 <7",
+    "vite": ">=8"
+  },
+  "peerDependenciesMeta": {
+    "vite": {
+      "optional": true
+    }
+  },
+  "engines": {
+    "node": ">=22.18"
+  }
+}

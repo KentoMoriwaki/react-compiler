@@ -1,0 +1,318 @@
+// hook-order: 直す前（*Before）と、報告の直し方どおりに直した後（*After）
+import { use, useEffect, useLayoutEffect, useOptimistic, useRef, useState } from "react";
+import { blocksOf, canvasFiles, describe, explorerEntries, getIds, layout, layoutCards, log, materialKind, mergeCards, mergeProps, panelView, readsBytes, register, renderKind, title, writingFileRead } from "./lib";
+import { usePanelRef, usePersistentLayout } from "./panels";
+import { useLane } from "use-lane";
+import { useLaneInstance } from "./lanes";
+import { useSidebar } from "./sidebar";
+import { Block, Button, List, Panel, Row, View } from "./ui";
+
+// ---- move-hook: 計算 → hook → 計算
+export function useCanvasBefore(entries, cards) {
+  const files = canvasFiles(entries, cards);
+  const [placed, addOptimistic] = useOptimistic(cards, mergeCards);
+  const rects = layoutCards(files, placed);
+  return { files, rects, addOptimistic };
+}
+export function useCanvasAfter(entries, cards) {
+  const [placed, addOptimistic] = useOptimistic(cards, mergeCards);
+  const files = canvasFiles(entries, cards);
+  const rects = layoutCards(files, placed);
+  return { files, rects, addOptimistic };
+}
+
+// ---- move-hook: creating（files は捨てられ、結果は文字列か undefined）
+export function useCreatingBefore(entries, cards) {
+  const files = canvasFiles(entries, cards);
+  const [justCreated] = useState(undefined);
+  layout(files);
+  const [placed] = useOptimistic(files, mergeCards);
+  const creating = justCreated && files.includes(justCreated) ? justCreated : undefined;
+  return { files, placed, creating };
+}
+export function useCreatingAfter(entries, cards) {
+  const [justCreated] = useState(undefined);
+  const files = canvasFiles(entries, cards);
+  layout(files);
+  const [placed] = useOptimistic(files, mergeCards);
+  const creating = justCreated && files.includes(justCreated) ? justCreated : undefined;
+  return { files, placed, creating };
+}
+
+// ---- move-hook: 戻り値の object を hook より前に作る
+export function useToolbarBefore(onSave) {
+  const actions = { save: onSave };
+  const [busy] = useState(false);
+  register(actions);
+  return actions;
+}
+export function useToolbarAfter(onSave) {
+  const [busy] = useState(false);
+  const actions = { save: onSave };
+  register(actions);
+  return actions;
+}
+
+// ---- hoisted-state: 宣言より前の closure で setter を使う
+export function SpaceBefore({ space }) {
+  const ai = {
+    label: describe(space),
+    retry: () => {
+      setError("");
+    },
+  };
+  const [error, setError] = useState("");
+  return <Panel ai={ai} error={error} />;
+}
+export function SpaceAfter({ space }) {
+  const [error, setError] = useState("");
+  const ai = {
+    label: describe(space),
+    retry: () => {
+      setError("");
+    },
+  };
+  return <Panel ai={ai} error={error} />;
+}
+
+// ---- extract-hook: hook の引数が、前の計算に依存している
+export function useSelectionBefore(entries, cards) {
+  const files = canvasFiles(entries, cards);
+  const ids = getIds(files);
+  const [selected] = useState(ids);
+  const rects = layoutCards(files, selected);
+  return { files, rects };
+}
+function useFiles(entries, cards) {
+  "use memo";
+  return canvasFiles(entries, cards);
+}
+export function useSelectionAfter(entries, cards) {
+  const files = useFiles(entries, cards);
+  const ids = getIds(files);
+  const [selected] = useState(ids);
+  const rects = layoutCards(files, selected);
+  return { files, rects };
+}
+
+// ---- ref-in-hook: ref をつかむ処理を .map の callback に渡す
+export function ExplorerBefore({ entries }) {
+  const dragging = useRef(null);
+  const visible = explorerEntries(entries);
+  return (
+    <div>
+      {visible.map((e) => (
+        <Row
+          key={e.path}
+          onDragStart={() => {
+            dragging.current = e.path;
+          }}
+        />
+      ))}
+    </div>
+  );
+}
+function useDragging() {
+  const dragging = useRef(null);
+  const startDrag = (path) => {
+    dragging.current = path;
+  };
+  return { startDrag };
+}
+export function ExplorerAfter({ entries }) {
+  const { startDrag } = useDragging();
+  const visible = explorerEntries(entries);
+  // リストの中で arrow を作らない: Row が onDragStart(path) を呼ぶ
+  return <div>{visible.map((e) => <Row key={e.path} path={e.path} onDragStart={startDrag} />)}</div>;
+}
+
+// ---- split-use: 条件の中の use と、値の計算が同じ式にある
+export function SearchBefore({ promise }) {
+  const [q] = useState("");
+  const matches = promise ? (use(promise).data.matches ?? []) : [];
+  return <List items={matches} q={q} />;
+}
+export function SearchAfter({ promise }) {
+  const [q] = useState("");
+  const result = promise ? use(promise) : undefined;
+  const matches = result?.data.matches ?? [];
+  return <List items={matches} q={q} />;
+}
+
+// ---- 報告しないもの: effect を最後に置き、計算は前
+export function TrailingEffectOk({ entries, cards }) {
+  const [s] = useState(0);
+  const files = canvasFiles(entries, cards);
+  const rects = layoutCards(files, s);
+  useEffect(() => log(files, rects), [files, rects]);
+  return <List items={rects} />;
+}
+
+// ---- extract-hook: hook の引数が、論理式の中で前の計算に依存している
+export function MaterialBefore({ spaceId, path, open }) {
+  const kind = materialKind(path);
+  const { promise } = useLane(writingFileRead(spaceId, path, readsBytes(kind) && open));
+  const view = renderKind(kind, promise);
+  return <View view={view} />;
+}
+function useMaterialKind(path) {
+  "use memo";
+  return materialKind(path);
+}
+export function MaterialAfter({ spaceId, path, open }) {
+  const kind = useMaterialKind(path);
+  const { promise } = useLane(writingFileRead(spaceId, path, readsBytes(kind) && open));
+  const view = renderKind(kind, promise);
+  return <View view={view} />;
+}
+
+// ---- rest-param: 単位が引数の残り（...props）から始まる
+export function MenuButtonBefore({ render, ...props }) {
+  const { state } = useSidebar();
+  const merged = mergeProps(props, { "data-state": state });
+  return <Button render={render} {...merged} />;
+}
+export function MenuButtonAfter(input) {
+  const { state } = useSidebar();
+  const { render, ...props } = input;
+  const merged = mergeProps(props, { "data-state": state });
+  return <Button render={render} {...merged} />;
+}
+
+// ---- hoisted-state が 2 つ: 一度に両方を報告する
+export function SpaceTwoBefore({ space }) {
+  const ai = {
+    label: describe(space),
+    retry: () => {
+      setError("");
+      lane.invalidate();
+    },
+  };
+  const lane = useLaneInstance();
+  const [error, setError] = useState("");
+  return <Panel ai={ai} error={error} />;
+}
+export function SpaceTwoAfter({ space }) {
+  const lane = useLaneInstance();
+  const [error, setError] = useState("");
+  const ai = {
+    label: describe(space),
+    retry: () => {
+      setError("");
+      lane.invalidate();
+    },
+  };
+  return <Panel ai={ai} error={error} />;
+}
+
+// ---- hoisted-declaration: 関数宣言を、宣言より前の closure で使う
+export function HoistedFnBefore({ doc }) {
+  const keys = (e) => insert(e.id);
+  const paper = useRef(null);
+  const [mode] = useState("edit");
+  function focus(id) {
+    paper.current.querySelector(id).focus();
+  }
+  function insert(id) {
+    focus(id);
+  }
+  const blocks = blocksOf(doc);
+  return (
+    <div ref={paper} onKeyDown={keys}>
+      {blocks.map((b) => (
+        <Block key={b.id} id={b.id} mode={mode} onInsert={insert} />
+      ))}
+    </div>
+  );
+}
+export function HoistedFnAfter({ doc }) {
+  const paper = useRef(null);
+  const [mode] = useState("edit");
+  function focus(id) {
+    paper.current.querySelector(id).focus();
+  }
+  function insert(id) {
+    focus(id);
+  }
+  const keys = (e) => insert(e.id);
+  const blocks = blocksOf(doc);
+  return (
+    <div ref={paper} onKeyDown={keys}>
+      {blocks.map((b) => (
+        <Block key={b.id} id={b.id} mode={mode} onInsert={insert} />
+      ))}
+    </div>
+  );
+}
+
+// ---- ref-in-hook（関数を通して届く）: ref をつかむ関数を、別の関数が呼び、それを .map の中で呼ぶ
+export function TreeFocusBefore({ entries }) {
+  const tree = useRef(null);
+  const [selected, setSelected] = useState(null);
+  const focus = (path) => {
+    setSelected(path);
+    requestAnimationFrame(() => {
+      tree.current?.querySelector(path)?.focus();
+    });
+  };
+  const keydown = (event, entry) => {
+    if (event.key === "ArrowDown") focus(entry.path);
+  };
+  const visible = explorerEntries(entries);
+  return (
+    <div ref={tree}>
+      {visible.map((entry) => (
+        <Row key={entry.path} selected={selected === entry.path} onKeyDown={(e) => keydown(e, entry)} />
+      ))}
+    </div>
+  );
+}
+function useTreeFocus(setSelected) {
+  const tree = useRef(null);
+  const focus = (path) => {
+    setSelected(path);
+    requestAnimationFrame(() => {
+      tree.current?.querySelector(path)?.focus();
+    });
+  };
+  return { treeRef: tree, focus };
+}
+export function TreeFocusAfter({ entries }) {
+  const [selected, setSelected] = useState(null);
+  const { treeRef, focus } = useTreeFocus(setSelected);
+  const keydown = (event, entry) => {
+    if (event.key === "ArrowDown") focus(entry.path);
+  };
+  const visible = explorerEntries(entries);
+  return (
+    <div ref={treeRef}>
+      {visible.map((entry) => (
+        <Row key={entry.path} selected={selected === entry.path} onKeyDown={(e) => keydown(e, entry)} />
+      ))}
+    </div>
+  );
+}
+
+// ---- move-hook（宣言も一緒に移す）: hook が、値の後ろで宣言した `open` を読む
+export function SidePanelBefore({ state }) {
+  const { active, tools } = panelView(state.tabs, state.selected);
+  const panelRef = usePanelRef();
+  const open = state.open;
+  const layout = usePersistentLayout("side");
+  const width = useRef(layout.defaultLayout?.tools || 24);
+  useLayoutEffect(() => {
+    if (open) panelRef.current?.resize(`${width.current}%`);
+  }, [open, panelRef]);
+  return <Panel title={title(active)} tools={tools.map((t) => <Row key={t} path={t} />)} />;
+}
+export function SidePanelAfter({ state }) {
+  const panelRef = usePanelRef();
+  const open = state.open;
+  const layout = usePersistentLayout("side");
+  const width = useRef(layout.defaultLayout?.tools || 24);
+  useLayoutEffect(() => {
+    if (open) panelRef.current?.resize(`${width.current}%`);
+  }, [open, panelRef]);
+  const { active, tools } = panelView(state.tabs, state.selected);
+  return <Panel title={title(active)} tools={tools.map((t) => <Row key={t} path={t} />)} />;
+}

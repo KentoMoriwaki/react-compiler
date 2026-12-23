@@ -1,0 +1,36 @@
+// compile/not-selected: 名前を付けて module のトップで宣言する（直した後）
+import { useState } from "react";
+import { observer } from "./lib";
+
+function Waiting() {
+  return <div>Waiting</div>;
+}
+function Loading() {
+  return <div>Loading</div>;
+}
+export const views = { waiting: Waiting, Loading };
+
+function ObservedInner({ n }) {
+  const [x] = useState(0);
+  return <div>{n + x}</div>;
+}
+export const Observed = observer(ObservedInner);
+
+function PaneWaiting() {
+  return <div>Waiting</div>;
+}
+// JSX も hook もない関数は、どこに置いても Compiler の対象にならない（メモ化するものがない）
+const PaneEmpty = () => null;
+export const panes = { waiting: PaneWaiting, Empty: PaneEmpty };
+export function Panes() {
+  return (
+    <>
+      <panes.waiting />
+      <panes.Empty />
+    </>
+  );
+}
+
+export default function Anon() {
+  return <div>anon</div>;
+}

@@ -1,0 +1,83 @@
+// compile: 直す前（*Before）と、直した後（*After）
+import { useRef, useState } from "react";
+import { blocksOf, log } from "./lib";
+import { Block } from "./ui";
+
+// ---- 中で hook を呼ばない hook
+export function useVisibleBefore(items) {
+  return items.filter(Boolean);
+}
+export function useVisibleAfter(items) {
+  "use memo";
+  return items.filter(Boolean);
+}
+
+// ---- opt-out
+export function useCountBefore(items) {
+  "use no memo";
+  const [n] = useState(0);
+  return items.length + n;
+}
+export function useCountAfter(items) {
+  const [n] = useState(0);
+  return items.length + n;
+}
+
+// ---- bailout（props の書き換え）
+export function ListBefore({ list }) {
+  list.sorted = true;
+  return <div>{list.length}</div>;
+}
+export function ListAfter({ list }) {
+  // 書き換えずに、新しい値を作る
+  const sorted = list.toSorted();
+  log(sorted);
+  return <div>{sorted.length}</div>;
+}
+
+// ---- opt-out の別の書き方
+export function useNoForgetBefore(items) {
+  "use no forget";
+  const [n] = useState(0);
+  return items.length + n;
+}
+
+// ---- 巻き上げた関数宣言を参照していて、コンパイルに失敗する
+export function HoistedRefBefore({ doc }) {
+  const paper = useRef(null);
+  const [mode] = useState("edit");
+  const blocks = blocksOf(doc);
+  const keys = (e) => insert(e.id);
+  function focus(id) {
+    paper.current.querySelector(id).focus();
+  }
+  function insert(id) {
+    focus(id);
+  }
+  return (
+    <div ref={paper} onKeyDown={keys}>
+      {blocks.map((b) => (
+        <Block key={b.id} id={b.id} mode={mode} onInsert={insert} />
+      ))}
+    </div>
+  );
+}
+export function HoistedRefAfter({ doc }) {
+  const paper = useRef(null);
+  const [mode] = useState("edit");
+  const blocks = blocksOf(doc);
+  function focus(id) {
+    paper.current.querySelector(id).focus();
+  }
+  function insert(id) {
+    focus(id);
+  }
+  const keys = (e) => insert(e.id);
+  return (
+    <div ref={paper} onKeyDown={keys}>
+      {blocks.map((b) => (
+        <Block key={b.id} id={b.id} mode={mode} onInsert={insert} />
+      ))}
+    </div>
+  );
+}

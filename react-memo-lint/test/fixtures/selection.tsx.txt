@@ -1,0 +1,33 @@
+// compile/not-selected: Compiler の対象に選ばれない位置にある component（直す前）
+import { useState } from "react";
+import { observer } from "./lib";
+
+export const views = {
+  waiting: function Waiting() {
+    return <div>Waiting</div>;
+  },
+  Loading: () => <div>Loading</div>,
+};
+
+export const Observed = observer(function ObservedInner({ n }) {
+  const [x] = useState(0);
+  return <div>{n + x}</div>;
+});
+
+// JSX で component として使うが、名前が小文字。Empty は JSX も hook もないので報告しない
+export const panes = {
+  waiting: () => <div>Waiting</div>,
+  Empty: () => null,
+};
+export function Panes() {
+  return (
+    <>
+      <panes.waiting />
+      <panes.Empty />
+    </>
+  );
+}
+
+export default function () {
+  return <div>anon</div>;
+}

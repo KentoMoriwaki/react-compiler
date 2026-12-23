@@ -1,0 +1,87 @@
+// hook-result-whole / no-contract: 直す前（*Before）と、直した後（*After）
+import { useEffect, useState } from "react";
+import { useParams } from "react-router";
+import { useRender } from "some-ui";
+import { useLane } from "use-lane";
+import { useUncontracted } from "some-lib";
+import { Toast } from "@base-ui/react/toast";
+import { log } from "./lib";
+import { Button } from "./ui";
+
+// ---- useLane の戻り値を丸ごと依存に使う
+export function LaneBefore({ read }) {
+  const lane = useLane(read);
+  useEffect(() => log(lane), [lane]);
+  return null;
+}
+export function LaneAfter({ read }) {
+  const { promise } = useLane(read);
+  useEffect(() => log(promise), [promise]);
+  return null;
+}
+
+// ---- useState の配列を丸ごと使う
+export function StateBefore() {
+  const state = useState(0);
+  useEffect(() => log(state[0]), [state]);
+  return null;
+}
+export function StateAfter() {
+  const [count] = useState(0);
+  useEffect(() => log(count), [count]);
+  return null;
+}
+
+// ---- useParams を丸ごと使う
+export function ParamsBefore() {
+  const params = useParams();
+  useEffect(() => log(params), [params]);
+  return null;
+}
+export function ParamsAfter() {
+  const { id } = useParams();
+  useEffect(() => log(id), [id]);
+  return null;
+}
+
+// ---- プロパティの読み出しだけなら、変数に受けてもよい
+export function LaneMemberOk({ read }) {
+  const lane = useLane(read);
+  useEffect(() => log(lane.promise), [lane.promise]);
+  return null;
+}
+
+// ---- 毎回変わる値（プロパティも安定でない）を依存に使う
+export function RenderBefore({ props }) {
+  const element = useRender(props);
+  useEffect(() => log(element), [element]);
+  return element;
+}
+export function RenderAfter({ props }) {
+  const element = useRender(props);
+  return element;
+}
+
+// ---- 契約がない（直した後は、契約を書いて回す）
+export function NoContractCase() {
+  const value = useUncontracted();
+  return <div>{value.label}</div>;
+}
+
+// ---- メソッド呼び出しは、戻り値全体への依存になる
+export function LaneMethodBefore({ read }) {
+  const lane = useLane(read);
+  const reload = () => lane.invalidate(read.key);
+  return <Button onClick={reload} promise={lane.promise} />;
+}
+export function LaneMethodAfter({ read }) {
+  const { promise, invalidate } = useLane(read);
+  const reload = () => invalidate(read.key);
+  return <Button onClick={reload} promise={promise} />;
+}
+
+// ---- 名前付き import した object のメソッドとして呼ぶ hook にも、契約が要る
+export function ToastCase() {
+  const manager = Toast.useToastManager();
+  return <div>{manager.toasts.length}</div>;
+}

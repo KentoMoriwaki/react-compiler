@@ -1,0 +1,71 @@
+// limits-after: limits.tsx の報告を、直し方どおりに直したもの（L01、L02 は使わないので、ない）
+import { use, useRef } from "react";
+import { useForm, useWatch } from "react-hook-form";
+import { compute, List, observe, parseItems, Row } from "./lib";
+
+export function L03FormWatchAfter() {
+  const { register, control } = useForm();
+  const name = useWatch({ control, name: "name" });
+  return <input {...register("name")} placeholder={name} />;
+}
+
+function useObserve(ref) {
+  "use memo";
+  return observe(ref);
+}
+export function L17PassRefToFnAfter() {
+  const ref = useRef(null);
+  const handlers = useObserve(ref);
+  return <div ref={ref} {...handlers} />;
+}
+
+export function L44bChildWritesRefPropAfter({ draggingRef, path }) {
+  return <div onDragStart={() => { draggingRef.current = path; }} />;
+}
+
+function parseItemsSafe(text) {
+  try {
+    return JSON.parse(text)?.items ?? [];
+  } catch {
+    return [];
+  }
+}
+export function L07TryValueBlockAfter({ text }) {
+  const value = parseItemsSafe(text);
+  return <List items={value} />;
+}
+
+export function L08GetterAfter({ a }) {
+  const obj = { double: a * 2 };
+  return <Row obj={obj} />;
+}
+
+class Box {
+  constructor(v) {
+    this.v = v;
+  }
+}
+export function L11LocalClassAfter({ a }) {
+  const b = new Box(a);
+  return <Row b={b} />;
+}
+
+export function L36GroupByAfter({ items }) {
+  // 書き換えずに、新しい値を作る
+  const groups = Object.groupBy(items, (i) => i.k);
+  return <Row groups={groups} />;
+}
+
+function Item({ promise }) {
+  const value = use(promise);
+  return <Row value={value} />;
+}
+export function L15UseInLoopAfter({ promises }) {
+  return (
+    <div>
+      {promises.map((p, i) => (
+        <Item key={i} promise={p} />
+      ))}
+    </div>
+  );
+}

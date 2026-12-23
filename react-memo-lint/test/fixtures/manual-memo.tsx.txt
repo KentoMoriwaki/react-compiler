@@ -1,0 +1,76 @@
+// 手動メモを外す前に見つけるもの: 直す前（*Before）と、直した後（*After）
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Compartment } from "@codemirror/state";
+import { compute, createStore } from "./lib";
+
+// ---- deps に、本体で使っていない値がある（再実行のきっかけにしている）
+export function ExtraBefore({ resetKey }) {
+  const ref = useCallback((node) => node?.scrollIntoView(), [resetKey]);
+  return <div ref={ref} />;
+}
+export function ExtraAfter({ resetKey }) {
+  const ref = useRef(null);
+  useEffect(() => {
+    ref.current?.scrollIntoView();
+  }, [resetKey]);
+  return <div ref={ref} />;
+}
+
+// ---- deps に、本体で使っている値が足りない（古い値を使い続けている）
+export function MissingBefore({ value, onSave }) {
+  const save = useCallback(() => onSave(value), []);
+  return <button onClick={save} />;
+}
+export function MissingAfter({ value, onSave }) {
+  const save = useCallback(() => onSave(value), [onSave, value]);
+  return <button onClick={save} />;
+}
+
+// ---- 生存期間のための useMemo
+export function LifetimeBefore() {
+  const compartment = useMemo(() => new Compartment(), []);
+  const store = useMemo(() => createStore(), []);
+  return <div data-a={compartment} data-b={store} />;
+}
+export function LifetimeAfter() {
+  const [compartment] = useState(() => new Compartment());
+  const [store] = useState(() => createStore());
+  return <div data-a={compartment} data-b={store} />;
+}
+// 報告しない: deps が変わる値の計算
+export function ComputedOk({ items }) {
+  const total = useMemo(() => compute(items), [items]);
+  return <div>{total}</div>;
+}
+
+// 報告しない: 大域の関数で primitive を計算する
+export function PureCalculationOk() {
+  const value = useMemo(() => Math.max(2, 5), []);
+  return <div>{value}</div>;
+}
+// 初期化関数に文がある: 初期化関数ごと useState に渡す
+export function LifetimeStatementsBefore() {
+  const map = useMemo(() => {
+    const key = "start";
+    return new Map([[key, 1]]);
+  }, []);
+  return <div>{map.size}</div>;
+}
+export function LifetimeStatementsAfter() {
+  const [map] = useState(() => {
+    const key = "start";
+    return new Map([[key, 1]]);
+  });
+  return <div>{map.size}</div>;
+}
+
+// ---- React.memo の比較関数
+function ItemView({ n }) {
+  return <div>{n}</div>;
+}
+export const Item = memo(ItemView, (a, b) => a.n === b.n);
+// 報告しない: 2 つ目の引数が undefined（比較関数ではない）
+function PlainView({ n }) {
+  return <div>{n}</div>;
+}
+export const Plain = memo(PlainView, undefined);
