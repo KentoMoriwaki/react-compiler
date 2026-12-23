@@ -22,32 +22,20 @@ env:
 jobs:
   test:
     name: Test
-    runs-on: namespace-profile-linux-x64-default
+    runs-on: ubuntu-latest
     steps:
       - uses: taiki-e/checkout-action@7d1e50e93dc4fb3bba58f85018fadf77898aee8b # v1.4.2
       - uses: oxc-project/setup-node@f46a72f95efdc55273fcd042d61c84e723b2892c # v1.4.1
-      - uses: namespacelabs/nscloud-cache-action@1124a6f3ce44e5cf84cc22111530961f4d2a15f9 # v1.7.0
-        with:
-          path: /home/runner/.rustup
-          cache: |
-            rust
-            pnpm
       - run: cargo check --workspace --all-targets --all-features --locked
       - run: cargo test --workspace --all-features
       - run: git diff --exit-code # Must commit everything
 
   sprout:
     name: Test React Compiler Runtime
-    runs-on: namespace-profile-linux-x64-default
+    runs-on: ubuntu-latest
     steps:
       - uses: taiki-e/checkout-action@7d1e50e93dc4fb3bba58f85018fadf77898aee8b # v1.4.2
       - uses: oxc-project/setup-node@f46a72f95efdc55273fcd042d61c84e723b2892c # v1.4.1
-      - uses: namespacelabs/nscloud-cache-action@1124a6f3ce44e5cf84cc22111530961f4d2a15f9 # v1.7.0
-        with:
-          path: /home/runner/.rustup
-          cache: |
-            rust
-            pnpm
       - run: |
           pnpm --dir tasks/sprout test-harness
           pnpm --dir tasks/sprout test
@@ -55,32 +43,20 @@ jobs:
 
   napi:
     name: Test NAPI
-    runs-on: namespace-profile-linux-x64-default
+    runs-on: ubuntu-latest
     steps:
       - uses: taiki-e/checkout-action@7d1e50e93dc4fb3bba58f85018fadf77898aee8b # v1.4.2
       - uses: oxc-project/setup-node@f46a72f95efdc55273fcd042d61c84e723b2892c # v1.4.1
-      - uses: namespacelabs/nscloud-cache-action@1124a6f3ce44e5cf84cc22111530961f4d2a15f9 # v1.7.0
-        with:
-          path: /home/runner/.rustup
-          cache: |
-            rust
-            pnpm
       - run: pnpm --filter oxc-transform-react build-test
       - run: pnpm --filter oxc-transform-react test
       - run: git diff --exit-code # Must commit everything
 
   lint:
     name: Lint
-    runs-on: namespace-profile-linux-x64-default
+    runs-on: ubuntu-latest
     steps:
       - uses: taiki-e/checkout-action@7d1e50e93dc4fb3bba58f85018fadf77898aee8b # v1.4.2
       - uses: oxc-project/setup-node@f46a72f95efdc55273fcd042d61c84e723b2892c # v1.4.1
-      - uses: namespacelabs/nscloud-cache-action@1124a6f3ce44e5cf84cc22111530961f4d2a15f9 # v1.7.0
-        with:
-          path: /home/runner/.rustup
-          cache: |
-            rust
-            pnpm
       - run: rustup component add clippy rustfmt
       - run: cargo fmt --all --check
       - run: cargo clippy --workspace --all-targets --all-features
