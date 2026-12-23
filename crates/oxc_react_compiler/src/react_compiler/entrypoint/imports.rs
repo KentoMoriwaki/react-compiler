@@ -17,6 +17,7 @@ use crate::scope::ScopeResolver;
 
 use oxc_diagnostics::Diagnostics;
 
+use super::memo_ir::MemoIr;
 use super::suppression::SuppressionRange;
 use crate::options::{CompilerTarget, PluginOptions};
 
@@ -55,6 +56,8 @@ pub struct ProgramContext<'a> {
     pub instrument_gating_name: Option<Ident<'a>>,
     pub hook_guard_name: Option<Ident<'a>>,
     pub memo_cache_name: Option<Ident<'a>>,
+    /// Snapshot of the function being compiled; `None` unless requested.
+    pub memo_ir: Option<MemoIr>,
 
     // Internal state
     uid_table: UidTable<'a>,
@@ -83,6 +86,7 @@ impl<'a> ProgramContext<'a> {
             instrument_gating_name: None,
             hook_guard_name: None,
             memo_cache_name: None,
+            memo_ir: None,
             uid_table: UidTable::default(),
             scope_seeded: false,
             imports: FxHashMap::default(),

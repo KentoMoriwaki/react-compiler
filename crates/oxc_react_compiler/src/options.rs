@@ -162,6 +162,10 @@ pub struct PluginOptions {
     /// diagnostics, so set this only when those diagnostics are not needed.
     pub lint_skip_reactive_scope_passes: bool,
 
+    /// Record a JSON snapshot of the memoization decisions of each function in
+    /// `FunctionCompilationOutcome::memo_ir`. Does not affect the emitted code.
+    pub report_memo_ir: bool,
+
     /// Compiler environment: feature flags, validation toggles, and custom hook/type
     /// definitions for the compilation passes. See [`EnvironmentConfig`].
     pub environment: EnvironmentConfig,
@@ -184,6 +188,7 @@ impl Default for PluginOptions {
             ignore_use_no_forget: false,
             custom_opt_out_directives: None,
             lint_skip_reactive_scope_passes: false,
+            report_memo_ir: false,
             environment: EnvironmentConfig::default(),
         }
     }

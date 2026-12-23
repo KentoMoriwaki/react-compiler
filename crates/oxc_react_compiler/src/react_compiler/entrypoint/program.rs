@@ -37,6 +37,7 @@ use super::compile_result::{
     FunctionCompile, OutlinedFunction,
 };
 use super::imports::ProgramContext;
+use super::memo_ir::MemoIr;
 use super::pipeline;
 use super::suppression::filter_suppressions_that_affect_function;
 use super::suppression::find_program_suppressions;
@@ -1261,7 +1262,7 @@ fn process_fn<'a, const EMIT: bool>(
     } else {
         opt_out
     };
-    let mut report = |kind, reason: Option<&str>, memo_slots| {
+    let mut report = |kind, reason: Option<&str>, memo_slots, memo_ir: Option<String>| {
         if let Some(outcomes) = &mut outcomes
             && let (Some(start), Some(end)) = (source.fn_start, source.fn_end)
         {
@@ -1274,6 +1275,7 @@ fn process_fn<'a, const EMIT: bool>(
                 kind,
                 reason: reason.map(str::to_owned),
                 memo_slots,
+                memo_ir,
             });
         }
     };
@@ -1285,6 +1287,7 @@ fn process_fn<'a, const EMIT: bool>(
             report(
                 FunctionCompilationOutcomeKind::Bailout,
                 err.iter().next().map(|diagnostic| diagnostic.message.as_ref()),
+                None,
                 None,
             );
             // Apply panic threshold logic (same as compilation errors)
@@ -1301,8 +1304,10 @@ fn process_fn<'a, const EMIT: bool>(
     };
 
     // Attempt compilation
+    context.memo_ir = context.opts.report_memo_ir.then(|| MemoIr::new(context.source_text));
     let compile_result =
         try_compile_function::<EMIT>(ast, source, scope, output_mode, template, context);
+    let memo_ir = context.memo_ir.take().map(MemoIr::finish);
 
     match compile_result {
         Err(err) => {
@@ -1310,6 +1315,7 @@ fn process_fn<'a, const EMIT: bool>(
                 FunctionCompilationOutcomeKind::Bailout,
                 err.iter().next().map(|diagnostic| diagnostic.message.as_ref()),
                 None,
+                memo_ir,
             );
             if opt_out.is_some() {
                 // If there's an opt-out, just log the error (don't escalate)
@@ -1328,17 +1334,17 @@ fn process_fn<'a, const EMIT: bool>(
             Ok(None)
         }
         Ok(FunctionCompile::Skipped(reason)) => {
-            report(FunctionCompilationOutcomeKind::Skipped, Some(reason), None);
+            report(FunctionCompilationOutcomeKind::Skipped, Some(reason), None, memo_ir);
             Ok(None)
         }
         Ok(FunctionCompile::Analyzed) => {
-            report(FunctionCompilationOutcomeKind::Analyzed, None, None);
+            report(FunctionCompilationOutcomeKind::Analyzed, None, None, memo_ir);
             Ok(None)
         }
         Ok(FunctionCompile::Compiled(codegen_fn)) => {
             // Functions opted out via directive are skipped; nothing to emit.
             if !context.opts.ignore_use_no_forget && opt_out.is_some() {
-                report(FunctionCompilationOutcomeKind::OptedOut, opt_out, None);
+                report(FunctionCompilationOutcomeKind::OptedOut, opt_out, None, memo_ir);
                 // Do NOT register the memo cache import here — it is registered in
                 // apply_compiled_functions() only for functions actually applied.
                 return Ok(None);
@@ -1346,13 +1352,13 @@ fn process_fn<'a, const EMIT: bool>(
 
             // Check module scope opt-out
             if context.has_module_scope_opt_out {
-                report(FunctionCompilationOutcomeKind::OptedOut, None, None);
+                report(FunctionCompilationOutcomeKind::OptedOut, None, None, memo_ir);
                 return Ok(None);
             }
 
             // Check output mode — lint mode doesn't apply compiled functions
             if output_mode == CompilerOutputMode::Lint {
-                report(FunctionCompilationOutcomeKind::Analyzed, None, None);
+                report(FunctionCompilationOutcomeKind::Analyzed, None, None, memo_ir);
                 return Ok(None);
             }
 
@@ -1362,6 +1368,7 @@ fn process_fn<'a, const EMIT: bool>(
                     FunctionCompilationOutcomeKind::Skipped,
                     Some("Missing opt-in directive"),
                     None,
+                    memo_ir,
                 );
                 return Ok(None);
             }
@@ -1370,6 +1377,7 @@ fn process_fn<'a, const EMIT: bool>(
                 FunctionCompilationOutcomeKind::Compiled,
                 None,
                 Some(codegen_fn.memo_slots_used),
+                memo_ir,
             );
             Ok(Some(codegen_fn))
         }

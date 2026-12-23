@@ -28,6 +28,9 @@ pub struct FunctionCompilationOutcome {
     pub kind: FunctionCompilationOutcomeKind,
     pub reason: Option<String>,
     pub memo_slots: Option<u32>,
+    /// JSON snapshot of the memoization decisions, collected only when
+    /// `PluginOptions::report_memo_ir` is set. Partial when compilation bailed out.
+    pub memo_ir: Option<String>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

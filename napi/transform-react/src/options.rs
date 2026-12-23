@@ -80,6 +80,11 @@ pub struct ReactCompilerOptions {
     /// @default false
     pub report_compilation_outcomes: Option<bool>,
 
+    /// Include a JSON snapshot of the memoization decisions in each outcome.
+    /// Requires `reportCompilationOutcomes`. The format is unstable.
+    /// @default false
+    pub report_memo_ir: Option<bool>,
+
     /// React runtime target. React 17 and 18 use `react-compiler-runtime`;
     /// React 19 uses `react/compiler-runtime`.
     ///
@@ -403,6 +408,9 @@ impl ReactCompilerOptions {
                     }
                 }
             };
+        }
+        if let Some(value) = self.report_memo_ir {
+            options.report_memo_ir = value;
         }
         if let Some(value) = self.no_emit {
             options.no_emit = value;

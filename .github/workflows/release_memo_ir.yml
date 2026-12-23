@@ -1,0 +1,99 @@
+name: Release memo-ir fork
+
+# Builds the npm package for the platforms this fork supports and attaches one
+# tarball holding every binary to a GitHub release. Nothing is published to npm.
+on:
+  push:
+    tags: ["memo-ir-v*"]
+
+permissions: {}
+
+jobs:
+  build:
+    name: Build ${{ matrix.platform }}
+    strategy:
+      matrix:
+        include:
+          - { os: macos-15, platform: darwin-arm64 }
+          - { os: ubuntu-24.04, platform: linux-x64-gnu }
+    runs-on: ${{ matrix.os }}
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+      - run: npm install --global pnpm@12.7.0
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - run: cargo test --locked -p oxc_react_compiler
+        if: matrix.platform == 'linux-x64-gnu'
+      - run: pnpm run build-dev --release
+        working-directory: napi/transform-react
+      - name: Check that the tracked bindings match the build
+        run: git diff --exit-code
+      - name: Smoke test
+        working-directory: napi/transform-react
+        run: |
+          node --input-type=module -e '
+            import assert from "node:assert/strict";
+            import { transformSync } from "./index.js";
+            const source = "export function A({ x }) { const y = [x]; useB(); return <C y={y} />; }";
+            const run = (reportMemoIr) => transformSync("a.jsx", source, {
+              reactCompiler: { reportCompilationOutcomes: true, reportMemoIr },
+            });
+            const [on, off] = [run(true), run(false)];
+            assert.equal(on.code, off.code);
+            assert.equal(off.compilationOutcomes[0].memoIr, null);
+            assert.equal(JSON.parse(on.compilationOutcomes[0].memoIr).hir.id, "A");
+          '
+      - uses: actions/upload-artifact@v7
+        with:
+          name: binding-${{ matrix.platform }}
+          path: napi/transform-react/transform-react.${{ matrix.platform }}.node
+          if-no-files-found: error
+
+  release:
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: binding-*
+          merge-multiple: true
+          path: napi/transform-react
+      - name: Pack
+        working-directory: napi/transform-react
+        run: |
+          npm pkg set \
+            "version=$(node -p 'require("./package.json").version')-memo-ir.${GITHUB_REF_NAME#memo-ir-v}" \
+            "repository.url=git+https://github.com/$GITHUB_REPOSITORY.git" \
+            "bugs=https://github.com/$GITHUB_REPOSITORY/issues" \
+            "homepage=https://github.com/$GITHUB_REPOSITORY" \
+            'files[]=transform-react.darwin-arm64.node' \
+            'files[]=transform-react.linux-x64-gnu.node'
+          npm pkg delete scripts devDependencies funding publishConfig
+          cp ../../LICENSE .
+          npm pack --ignore-scripts
+          tar -tzf ./*.tgz
+          test "$(tar -tzf ./*.tgz | grep -c '\.node$')" = 2
+      - name: Create release
+        working-directory: napi/transform-react
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha256sum ./*.tgz | tee SHA256SUMS
+          gh release create "$GITHUB_REF_NAME" ./*.tgz SHA256SUMS \
+            --repo "$GITHUB_REPOSITORY" --verify-tag --prerelease \
+            --title "$GITHUB_REF_NAME" \
+            --notes "oxc-transform-react with \`reactCompiler.reportMemoIr\`, a JSON snapshot of the memoization decisions. Unofficial fork build, not affiliated with the React or Oxc teams. Binaries: darwin-arm64, linux-x64-gnu."

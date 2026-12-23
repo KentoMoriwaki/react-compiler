@@ -74,6 +74,9 @@ pub struct CompilationOutcome {
     pub reason: Option<String>,
     /// Memo slots used by a compiled function, including zero.
     pub memo_slots: Option<u32>,
+    /// JSON snapshot of the memoization decisions when
+    /// `reactCompiler.reportMemoIr` is enabled. The format is unstable.
+    pub memo_ir: Option<String>,
 }
 
 fn into_compilation_outcomes(
@@ -103,6 +106,7 @@ fn into_compilation_outcomes(
                     kind: kind.to_owned(),
                     reason: outcome.reason,
                     memo_slots: outcome.memo_slots,
+                    memo_ir: outcome.memo_ir,
                 }
             })
             .collect(),

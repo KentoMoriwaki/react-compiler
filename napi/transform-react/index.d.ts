@@ -119,6 +119,11 @@ export interface CompilationOutcome {
   reason: string | null
   /** Memo slots used by a compiled function, including zero. */
   memoSlots: number | null
+  /**
+   * JSON snapshot of the memoization decisions when
+   * `reactCompiler.reportMemoIr` is enabled. The format is unstable.
+   */
+  memoIr: string | null
 }
 
 /**
@@ -294,6 +299,12 @@ export interface ReactCompilerOptions {
    * @default false
    */
   reportCompilationOutcomes?: boolean
+  /**
+   * Include a JSON snapshot of the memoization decisions in each outcome.
+   * Requires `reportCompilationOutcomes`. The format is unstable.
+   * @default false
+   */
+  reportMemoIr?: boolean
   /**
    * React runtime target. React 17 and 18 use `react-compiler-runtime`;
    * React 19 uses `react/compiler-runtime`.

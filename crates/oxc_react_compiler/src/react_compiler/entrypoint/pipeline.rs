@@ -342,12 +342,24 @@ fn run_compile_fn<'a, const EMIT: bool>(
 
     flatten_reactive_loops_hir(&mut hir);
 
+    if let Some(memo_ir) = &mut context.memo_ir {
+        memo_ir.scopes_before_hook_flattening(&hir);
+    }
+
     flatten_scopes_with_hooks_or_use_hir(&mut hir, env)?;
+
+    if let Some(memo_ir) = &mut context.memo_ir {
+        memo_ir.after_hook_flattening(&hir, env, context.source_text);
+    }
 
     assert_terminal_successors_exist(&hir)?;
     assert_terminal_preds_exist(&hir)?;
 
     propagate_scope_dependencies_hir(&mut hir, env);
+
+    if let Some(memo_ir) = &mut context.memo_ir {
+        memo_ir.scope_dependencies(&hir, env);
+    }
 
     let mut reactive_fn = build_reactive_function(&hir, env)?;
 
@@ -386,6 +398,10 @@ fn run_compile_fn<'a, const EMIT: bool>(
     }
 
     prune_hoisted_contexts(&mut reactive_fn, env)?;
+
+    if let Some(memo_ir) = &mut context.memo_ir {
+        memo_ir.pruned_scopes(&reactive_fn.body, env);
+    }
 
     if env.config.enable_preserve_existing_memoization_guarantees
         || env.config.validate_preserve_existing_memoization_guarantees
