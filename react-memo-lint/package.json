@@ -1,6 +1,6 @@
 {
   "name": "react-memo-lint",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Find memoization that React Compiler silently gave up on, and build with the same Compiler",
   "homepage": "https://github.com/KentoMoriwaki/react-compiler/tree/memo-ir/react-memo-lint",
   "license": "MIT",

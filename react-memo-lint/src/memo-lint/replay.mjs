@@ -75,6 +75,11 @@ function replayPasses({ fnLoc, fnName, memoIr }, log) {
 export function replay(filename, events, logger) {
   for (const event of events) {
     if (event.kind === "TransformError") throw new Error(`${filename}: ${event.reason}`);
+    // Without a complete snapshot, dropped memoization would pass unreported.
+    if (event.kind === "CompileSuccess" && !event.memoIr?.prunedScopes)
+      throw new Error(
+        `${filename}:${event.fnLoc.start.line} The Compiler reported no memoization snapshot`,
+      );
     if (event.memoIr) replayPasses(event, logger.debugLogIRs);
     logger.logEvent(filename, event);
   }

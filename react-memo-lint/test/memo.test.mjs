@@ -162,6 +162,17 @@ test("every kind has instructions", () => {
     for (const kind of kinds) assert.match(docs, new RegExp(`^### ${rule}/${kind}$`, "m"));
 });
 
+test("a compiled function without its snapshot is an error, not a clean result", () => {
+  const { events } = compileSource("/a.tsx", "export const A = () => <p />;", { memoIr: true });
+  const { logger } = memoLint.createMemoLint({ babel });
+  assert.doesNotThrow(() => replay("/a.tsx", events, logger));
+  for (const memoIr of [null, { ...events[0].memoIr, prunedScopes: undefined }])
+    assert.throws(
+      () => replay("/a.tsx", [{ ...events[0], memoIr }], logger),
+      /no memoization snapshot/,
+    );
+});
+
 test("Oxlint reports the same findings at the same places", () => {
   const order = (a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b));
   assert.deepEqual(
