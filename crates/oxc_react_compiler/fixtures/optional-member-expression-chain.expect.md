@@ -1,0 +1,75 @@
+## Input
+
+```javascript
+// Note that `a?.b.c` is semantically different from `(a?.b).c`
+// We should codegen the correct member expressions
+function Component(props) {
+  let x = props?.b.c;
+  let y = props?.b.c.d?.e.f.g?.h;
+  return {x, y};
+}
+
+const sproutInputs = [
+  [null],
+  [{b:{c:{d:null}}}],
+  [{b:{c:{d:{e:{f:{g:{h:42}}}}}}}],
+];
+
+export const FIXTURE_ENTRYPOINT = {
+  fn: args => {
+    "use no memo";
+    return Component(...args);
+  },
+  params: [sproutInputs[0]],
+  sequentialRenders: [sproutInputs[0], sproutInputs[0], sproutInputs[1], sproutInputs[1], sproutInputs[2], sproutInputs[2], sproutInputs[0]],
+};
+
+```
+
+## Code
+
+```javascript
+import { c as _c } from "react/compiler-runtime";
+// Note that `a?.b.c` is semantically different from `(a?.b).c`
+// We should codegen the correct member expressions
+function Component(props) {
+	const $ = _c(3);
+	const x = props?.b.c;
+	const y = props?.b.c.d?.e.f.g?.h;
+	let t0;
+	if ($[0] !== x || $[1] !== y) {
+		t0 = {
+			x,
+			y
+		};
+		$[0] = x;
+		$[1] = y;
+		$[2] = t0;
+	} else {
+		t0 = $[2];
+	}
+	return t0;
+}
+const sproutInputs = [
+	[null],
+	[{ b: { c: { d: null } } }],
+	[{ b: { c: { d: { e: { f: { g: { h: 42 } } } } } } }]
+];
+export const FIXTURE_ENTRYPOINT = {
+	fn: (args) => {
+		"use no memo";
+		return Component(...args);
+	},
+	params: [sproutInputs[0]],
+	sequentialRenders: [
+		sproutInputs[0],
+		sproutInputs[0],
+		sproutInputs[1],
+		sproutInputs[1],
+		sproutInputs[2],
+		sproutInputs[2],
+		sproutInputs[0]
+	]
+};
+
+```

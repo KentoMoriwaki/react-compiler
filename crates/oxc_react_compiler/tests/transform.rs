@@ -209,7 +209,7 @@ fn default_lint_suppressions_bail_out() {
 
 #[test]
 fn flow_suppressions_still_bail_out_by_default() {
-    let source = include_str!("../fixtures/default-suppression-flow.js");
+    let source = include_str!("../fixtures/error.invalid-default-suppression-flow.js");
     let allocator = Allocator::default();
     let (_program, result) =
         transform_source(source, SourceType::tsx(), &allocator, PluginOptions::default());

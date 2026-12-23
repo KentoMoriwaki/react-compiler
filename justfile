@@ -7,7 +7,7 @@ _default:
   @just --list -u
 
 init:
-  cargo binstall watchexec-cli cargo-insta -y
+  cargo binstall watchexec-cli -y
   pnpm install
 
 ready:

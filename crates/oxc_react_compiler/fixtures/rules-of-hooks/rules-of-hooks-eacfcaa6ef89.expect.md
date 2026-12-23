@@ -1,0 +1,65 @@
+## Input
+
+```javascript
+// Valid because hooks can be used in anonymous function arguments to
+// memo.
+const MemoizedFunction = memo(function (props) {
+  useHook();
+  return <button {...props} />;
+});
+
+import {memo} from 'react';
+import {useHook} from 'shared-runtime';
+const sproutInputs = [
+  [],
+  [],
+];
+export const FIXTURE_ENTRYPOINT = {
+  fn: args => {
+    "use no memo";
+    return React.createElement(MemoizedFunction, args[0]);
+  },
+  params: [sproutInputs[0]],
+  sequentialRenders: [sproutInputs[0], sproutInputs[0], ...sproutInputs.slice(1), sproutInputs.at(-1), sproutInputs[0]],
+};
+
+```
+
+## Code
+
+```javascript
+import { c as _c } from "react/compiler-runtime";
+// Valid because hooks can be used in anonymous function arguments to
+// memo.
+const MemoizedFunction = memo(function(props) {
+	const $ = _c(2);
+	useHook();
+	let t0;
+	if ($[0] !== props) {
+		t0 = <button {...props} />;
+		$[0] = props;
+		$[1] = t0;
+	} else {
+		t0 = $[1];
+	}
+	return t0;
+});
+import { memo } from "react";
+import { useHook } from "shared-runtime";
+const sproutInputs = [[], []];
+export const FIXTURE_ENTRYPOINT = {
+	fn: (args) => {
+		"use no memo";
+		return React.createElement(MemoizedFunction, args[0]);
+	},
+	params: [sproutInputs[0]],
+	sequentialRenders: [
+		sproutInputs[0],
+		sproutInputs[0],
+		...sproutInputs.slice(1),
+		sproutInputs.at(-1),
+		sproutInputs[0]
+	]
+};
+
+```

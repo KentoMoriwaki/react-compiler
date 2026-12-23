@@ -1,0 +1,35 @@
+## Input
+
+```javascript
+// @validateNoImpureFunctionsInRender @outputMode:"lint" @compilationMode:"infer" @panicThreshold:"none"
+import {useMemo} from 'react';
+
+export function useDuringRender() {
+  function later(n) {
+    return n;
+  }
+  return useMemo(() => later(performance.now()), [later]);
+}
+
+```
+
+## Code
+
+```javascript
+// @validateNoImpureFunctionsInRender @outputMode:"lint" @compilationMode:"infer" @panicThreshold:"none"
+import { useMemo } from "react";
+export function useDuringRender() {
+	function later(n) {
+		return n;
+	}
+	return useMemo(() => later(performance.now()), [later]);
+}
+
+```
+
+## Diagnostics
+
+```text
+OxcDiagnostic { inner: OxcDiagnosticInner { message: "Cannot call impure function during render", labels: [LabeledSpan { label: Some("Cannot call impure function"), span: Span { start: 242, end: 259 }, primary: true }], help: Some("`performance.now` is an impure function. Calling an impure function can produce unstable results that update unpredictably when the component re-renders"), note: Some("React Compiler skipped optimizing this component or hook"), severity: Error, code: OxcCode { scope: Some("react-compiler"), number: Some("Purity") }, url: Some("https://react.dev/reference/eslint-plugin-react-hooks/lints/purity") } }
+
+```

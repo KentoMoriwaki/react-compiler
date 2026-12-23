@@ -1,0 +1,22 @@
+## Input
+
+```javascript
+function Component(props) {
+  function hasErrors() {
+    let hasErrors = false;
+    if (props.items == null) {
+      hasErrors = true;
+    }
+    return hasErrors;
+  }
+  return hasErrors();
+}
+
+```
+
+## Error
+
+```text
+OxcDiagnostic { inner: OxcDiagnosticInner { message: "[InferMutationAliasingEffects] Expected value kind to be initialized", labels: [LabeledSpan { label: Some("this is uninitialized"), span: Span { start: 176, end: 185 }, primary: true }], help: Some("<unknown> hasErrors_0$15:TFunction"), note: Some("This is an internal React Compiler error; the component or hook was not optimized"), severity: Error, code: OxcCode { scope: Some("react-compiler"), number: Some("Invariant") }, url: Some("https://github.com/oxc-project/oxc/issues/new/choose") } }
+
+```

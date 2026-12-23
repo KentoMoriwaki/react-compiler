@@ -16,7 +16,6 @@ concurrency:
   cancel-in-progress: ${{ github.ref_name != 'main' }}
 
 env:
-  INSTA_REQUIRE_FULL_MATCH: 1
   CARGO_BUILD_WARNINGS: deny
 
 jobs:

@@ -1,0 +1,98 @@
+## Input
+
+```javascript
+import {Stringify} from 'shared-runtime';
+
+const NaN = 42;
+
+function parameter(NaN) {
+  return 1 ** (0 / 0);
+}
+
+function destructured({NaN}) {
+  return 1 ** (1 / 0);
+}
+
+function local(props) {
+  const NaN = props.value;
+  return NaN + ((-1) ** (-1 / 0));
+}
+
+function outer() {
+  return 1 ** (0 / 0);
+}
+
+function assignment(NaN) {
+  let value = 1;
+  value **= 0 / 0;
+  return value;
+}
+
+function foo() {
+  return (
+    <Stringify
+      value={[
+        parameter(42),
+        destructured({NaN: 42}),
+        local({value: 42}),
+        outer(),
+        assignment(42),
+      ]}
+    />
+  );
+}
+
+export const FIXTURE_ENTRYPOINT = {
+  fn: foo,
+  params: [],
+  isComponent: false,
+};
+
+```
+
+## Code
+
+```javascript
+import { c as _c } from "react/compiler-runtime";
+import { Stringify } from "shared-runtime";
+const NaN = 42;
+function parameter(NaN) {
+	return 0 / 0;
+}
+function destructured(t0) {
+	return 0 / 0;
+}
+function local(props) {
+	const NaN = props.value;
+	return NaN + 0 / 0;
+}
+function outer() {
+	return 0 / 0;
+}
+function assignment(NaN) {
+	return 0 / 0;
+}
+function foo() {
+	const $ = _c(1);
+	let t0;
+	if ($[0] === Symbol.for("react.memo_cache_sentinel")) {
+		t0 = <Stringify value={[
+			parameter(42),
+			destructured({ NaN: 42 }),
+			local({ value: 42 }),
+			outer(),
+			assignment(42)
+		]} />;
+		$[0] = t0;
+	} else {
+		t0 = $[0];
+	}
+	return t0;
+}
+export const FIXTURE_ENTRYPOINT = {
+	fn: foo,
+	params: [],
+	isComponent: false
+};
+
+```

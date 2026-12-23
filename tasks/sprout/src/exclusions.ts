@@ -128,10 +128,6 @@ export const runtimeExclusions = new Map([
     "Analysis-only fixture references undefined helpers: GLOBAL_IS_X, Child",
   ],
   [
-    "default-parameter-captures-non-plain-ref-param.js",
-    "forwardRef renders its props object as a child; retained for default-parameter analysis",
-  ],
-  [
     "default-suppression-eslint-block-range.js",
     "Intentionally produces compiler suppression diagnostics",
   ],
@@ -139,7 +135,6 @@ export const runtimeExclusions = new Map([
     "default-suppression-eslint-next-line.js",
     "Intentionally produces compiler suppression diagnostics",
   ],
-  ["default-suppression-flow.js", "Intentionally produces compiler suppression diagnostics"],
   [
     "destructuring-mixed-scope-declarations-and-locals.js",
     "Analysis-only fixture references undefined helpers: Media",

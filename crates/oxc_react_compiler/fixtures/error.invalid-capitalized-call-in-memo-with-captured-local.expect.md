@@ -1,0 +1,23 @@
+## Input
+
+```javascript
+// @validateNoCapitalizedCalls
+import { useMemo } from 'react';
+
+function Component() {
+  const getValue = useMemo(() => {
+    const result = SomeFunc();
+    let cached;
+    return () => (cached ??= result);
+  }, []);
+  return <button onClick={getValue}>Read value</button>;
+}
+
+```
+
+## Error
+
+```text
+OxcDiagnostic { inner: OxcDiagnosticInner { message: "Capitalized function called without JSX", labels: [LabeledSpan { label: Some("`SomeFunc` may be a component"), span: Span { start: 142, end: 150 }, primary: true }], help: Some("Render `SomeFunc` with JSX if it is a component; otherwise rename it to start with a lowercase letter or allowlist it in the compiler configuration"), note: Some("`SomeFunc` is treated as a component because it begins with an uppercase letter; React Compiler skipped optimizing this component or hook"), severity: Error, code: OxcCode { scope: Some("react-compiler"), number: Some("CapitalizedCalls") }, url: Some("https://react.dev/reference/eslint-plugin-react-hooks/lints/static-components") } }
+
+```

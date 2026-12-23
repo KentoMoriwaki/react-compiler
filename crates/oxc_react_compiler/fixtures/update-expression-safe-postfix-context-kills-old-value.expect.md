@@ -1,0 +1,43 @@
+## Input
+
+```javascript
+function useFoo() {
+  let count = 0;
+  let cb = () => count++;
+  cb++;
+  return cb;
+}
+
+export const FIXTURE_ENTRYPOINT = {
+  fn: useFoo,
+  params: [],
+  isComponent: false,
+};
+
+```
+
+## Code
+
+```javascript
+import { c as _c } from "react/compiler-runtime";
+function useFoo() {
+	const $ = _c(1);
+	let t0;
+	if ($[0] === Symbol.for("react.memo_cache_sentinel")) {
+		let count = 0;
+		t0 = () => count++;
+		$[0] = t0;
+	} else {
+		t0 = $[0];
+	}
+	let cb = t0;
+	cb++;
+	return cb;
+}
+export const FIXTURE_ENTRYPOINT = {
+	fn: useFoo,
+	params: [],
+	isComponent: false
+};
+
+```

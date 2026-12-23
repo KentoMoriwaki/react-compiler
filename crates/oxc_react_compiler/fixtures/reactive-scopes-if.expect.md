@@ -1,0 +1,96 @@
+## Input
+
+```javascript
+function foo(a, b, c) {
+  const x = [];
+  if (a) {
+    const y = [];
+    y.push(b);
+    x.push(<div>{y}</div>);
+  } else {
+    x.push(c);
+  }
+  return x;
+}
+
+const sproutInputs = [
+  [true,1,2],
+  [false,3,4],
+];
+
+export const FIXTURE_ENTRYPOINT = {
+  fn: args => {
+    "use no memo";
+    return foo(...args);
+  },
+  params: [sproutInputs[0]],
+  sequentialRenders: [sproutInputs[0], sproutInputs[0], sproutInputs[1], sproutInputs[1], sproutInputs[0]],
+};
+
+```
+
+## Code
+
+```javascript
+import { c as _c } from "react/compiler-runtime";
+function foo(a, b, c) {
+	const $ = _c(8);
+	let x;
+	if ($[0] !== a || $[1] !== b || $[2] !== c) {
+		x = [];
+		if (a) {
+			let y;
+			if ($[4] !== b) {
+				y = [];
+				y.push(b);
+				$[4] = b;
+				$[5] = y;
+			} else {
+				y = $[5];
+			}
+			let t0;
+			if ($[6] !== y) {
+				t0 = <div>{y}</div>;
+				$[6] = y;
+				$[7] = t0;
+			} else {
+				t0 = $[7];
+			}
+			x.push(t0);
+		} else {
+			x.push(c);
+		}
+		$[0] = a;
+		$[1] = b;
+		$[2] = c;
+		$[3] = x;
+	} else {
+		x = $[3];
+	}
+	return x;
+}
+const sproutInputs = [[
+	true,
+	1,
+	2
+], [
+	false,
+	3,
+	4
+]];
+export const FIXTURE_ENTRYPOINT = {
+	fn: (args) => {
+		"use no memo";
+		return foo(...args);
+	},
+	params: [sproutInputs[0]],
+	sequentialRenders: [
+		sproutInputs[0],
+		sproutInputs[0],
+		sproutInputs[1],
+		sproutInputs[1],
+		sproutInputs[0]
+	]
+};
+
+```

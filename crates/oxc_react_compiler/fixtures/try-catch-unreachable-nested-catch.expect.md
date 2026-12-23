@@ -1,0 +1,51 @@
+## Input
+
+```javascript
+// Neither `try` body can throw, so both `catch` blocks are pruned.
+function Component(props) {
+  let x = props.value;
+  try {
+    try {
+      const unused = 1;
+    } catch {
+      x = 1;
+    }
+  } catch {
+    x = 2;
+  }
+  return <div>{x}</div>;
+}
+
+export const FIXTURE_ENTRYPOINT = {
+  fn: Component,
+  params: [{value: 0}],
+  sequentialRenders: [{value: 0}, {value: 3}],
+};
+
+```
+
+## Code
+
+```javascript
+import { c as _c } from "react/compiler-runtime";
+// Neither `try` body can throw, so both `catch` blocks are pruned.
+function Component(props) {
+	const $ = _c(2);
+	const x = props.value;
+	let t0;
+	if ($[0] !== x) {
+		t0 = <div>{x}</div>;
+		$[0] = x;
+		$[1] = t0;
+	} else {
+		t0 = $[1];
+	}
+	return t0;
+}
+export const FIXTURE_ENTRYPOINT = {
+	fn: Component,
+	params: [{ value: 0 }],
+	sequentialRenders: [{ value: 0 }, { value: 3 }]
+};
+
+```

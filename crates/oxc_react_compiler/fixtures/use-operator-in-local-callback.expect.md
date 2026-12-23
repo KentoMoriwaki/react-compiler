@@ -1,0 +1,81 @@
+## Input
+
+```javascript
+import * as React from 'react';
+
+const Label = React.createContext('');
+const rows = [[1, 2], [3]];
+
+function Component({label}) {
+  return (
+    <Label.Provider value={label}>
+      <List />
+    </Label.Provider>
+  );
+}
+
+function List() {
+  const renderRow = row => row.map(id => React.use(Label) + id);
+  return rows.map(renderRow);
+}
+
+export const FIXTURE_ENTRYPOINT = {
+  fn: Component,
+  params: [{label: 'A'}],
+  sequentialRenders: [{label: 'A'}, {label: 'A'}, {label: 'B'}, {label: 'A'}],
+};
+
+```
+
+## Code
+
+```javascript
+import { c as _c } from "react/compiler-runtime";
+import * as React from "react";
+const Label = React.createContext("");
+const rows = [[1, 2], [3]];
+function Component(t0) {
+	const $ = _c(3);
+	const { label } = t0;
+	let t1;
+	if ($[0] === Symbol.for("react.memo_cache_sentinel")) {
+		t1 = <List />;
+		$[0] = t1;
+	} else {
+		t1 = $[0];
+	}
+	let t2;
+	if ($[1] !== label) {
+		t2 = <Label.Provider value={label}>{t1}</Label.Provider>;
+		$[1] = label;
+		$[2] = t2;
+	} else {
+		t2 = $[2];
+	}
+	return t2;
+}
+function List() {
+	const $ = _c(2);
+	const renderRow = (row) => row.map((id) => React.use(Label) + id);
+	let t0;
+	if ($[0] !== renderRow) {
+		t0 = rows.map(renderRow);
+		$[0] = renderRow;
+		$[1] = t0;
+	} else {
+		t0 = $[1];
+	}
+	return t0;
+}
+export const FIXTURE_ENTRYPOINT = {
+	fn: Component,
+	params: [{ label: "A" }],
+	sequentialRenders: [
+		{ label: "A" },
+		{ label: "A" },
+		{ label: "B" },
+		{ label: "A" }
+	]
+};
+
+```

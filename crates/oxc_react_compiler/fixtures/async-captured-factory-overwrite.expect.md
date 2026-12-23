@@ -1,0 +1,67 @@
+## Input
+
+```javascript
+function Component() {
+  let count = 0;
+  const mutate = () => count++;
+  let make = fn => fn; const wrap = fn => make(fn); make = fn => async () => null; wrap(async () => { await 0; mutate(); })();
+  return null;
+}
+
+
+const sproutInputs = [
+  [],
+  [],
+];
+export const FIXTURE_ENTRYPOINT = {
+  fn: args => {
+    "use no memo";
+    return Component(...args);
+  },
+  params: [sproutInputs[0]],
+  sequentialRenders: [sproutInputs[0], sproutInputs[0], ...sproutInputs.slice(1), sproutInputs.at(-1), sproutInputs[0]],
+};
+
+```
+
+## Code
+
+```javascript
+function Component() {
+	let count = 0;
+	const mutate = () => count++;
+	let make = _temp;
+	const wrap = (fn_0) => make(fn_0);
+	make = _temp3;
+	wrap(async () => {
+		await 0;
+		mutate();
+	})();
+	return null;
+}
+function _temp3(fn_1) {
+	return _temp2;
+}
+async function _temp2() {
+	return null;
+}
+function _temp(fn) {
+	return fn;
+}
+const sproutInputs = [[], []];
+export const FIXTURE_ENTRYPOINT = {
+	fn: (args) => {
+		"use no memo";
+		return Component(...args);
+	},
+	params: [sproutInputs[0]],
+	sequentialRenders: [
+		sproutInputs[0],
+		sproutInputs[0],
+		...sproutInputs.slice(1),
+		sproutInputs.at(-1),
+		sproutInputs[0]
+	]
+};
+
+```

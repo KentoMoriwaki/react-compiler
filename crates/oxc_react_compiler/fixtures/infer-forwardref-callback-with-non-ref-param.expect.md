@@ -1,0 +1,73 @@
+## Input
+
+```tsx
+// @compilationMode:"infer"
+import { forwardRef } from 'react';
+
+type Props = { text: string };
+
+const TopStoriesItem = forwardRef<HTMLDivElement, Props>(
+  ({ text }, viewTracker) => {
+    return <div ref={viewTracker}>{text}</div>;
+  },
+);
+
+export default TopStoriesItem;
+
+
+const sproutInputs = [
+  [{text:"first"}],
+  [{text:"second"}],
+];
+export const FIXTURE_ENTRYPOINT = {
+  fn: args => {
+    "use no memo";
+    return React.createElement(TopStoriesItem, args[0]);
+  },
+  params: [sproutInputs[0]],
+  sequentialRenders: [sproutInputs[0], sproutInputs[0], ...sproutInputs.slice(1), sproutInputs.at(-1), sproutInputs[0]],
+};
+
+```
+
+## Code
+
+```tsx
+import { c as _c } from "react/compiler-runtime";
+// @compilationMode:"infer"
+import { forwardRef } from "react";
+type Props = {
+	text: string;
+};
+const TopStoriesItem = forwardRef<HTMLDivElement, Props>((t0, viewTracker) => {
+	const $ = _c(3);
+	const { text } = t0;
+	let t1;
+	if ($[0] !== text || $[1] !== viewTracker) {
+		t1 = <div ref={viewTracker}>{text}</div>;
+		$[0] = text;
+		$[1] = viewTracker;
+		$[2] = t1;
+	} else {
+		t1 = $[2];
+	}
+	return t1;
+});
+export default TopStoriesItem;
+const sproutInputs = [[{ text: "first" }], [{ text: "second" }]];
+export const FIXTURE_ENTRYPOINT = {
+	fn: (args) => {
+		"use no memo";
+		return React.createElement(TopStoriesItem, args[0]);
+	},
+	params: [sproutInputs[0]],
+	sequentialRenders: [
+		sproutInputs[0],
+		sproutInputs[0],
+		...sproutInputs.slice(1),
+		sproutInputs.at(-1),
+		sproutInputs[0]
+	]
+};
+
+```

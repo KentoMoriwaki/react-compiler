@@ -1,0 +1,54 @@
+## Input
+
+```javascript
+// @panicThreshold:"none"
+import {useNoAlias} from 'shared-runtime';
+
+const cond = true;
+function useFoo(props) {
+  props.x = 10;
+  if (cond) bar();
+  return useNoAlias({});
+
+  function bar() {
+    console.log('bar called');
+    return 5;
+  }
+}
+
+export const FIXTURE_ENTRYPOINT = {
+  fn: useFoo,
+  params: [{}],
+};
+
+```
+
+## Code
+
+```javascript
+// @panicThreshold:"none"
+import { useNoAlias } from "shared-runtime";
+const cond = true;
+function useFoo(props) {
+	props.x = 10;
+	if (cond) bar();
+	return useNoAlias({});
+	function bar() {
+		console.log("bar called");
+		return 5;
+	}
+}
+export const FIXTURE_ENTRYPOINT = {
+	fn: useFoo,
+	params: [{}]
+};
+
+```
+
+## Diagnostics
+
+```text
+OxcDiagnostic { inner: OxcDiagnosticInner { message: "Support functions with unreachable code that may contain hoisted declarations", labels: [LabeledSpan { label: None, span: Span { start: 186, end: 189 }, primary: true }], help: Some("Rewrite the highlighted code using syntax supported by React Compiler"), note: Some("React Compiler skipped optimizing this component or hook"), severity: Advice, code: OxcCode { scope: Some("react-compiler"), number: Some("Todo") }, url: Some("https://react.dev/reference/eslint-plugin-react-hooks/lints/unsupported-syntax") } }
+OxcDiagnostic { inner: OxcDiagnosticInner { message: "This value cannot be modified", labels: [LabeledSpan { label: Some("value cannot be modified"), span: Span { start: 116, end: 121 }, primary: true }], help: Some("Do not mutate component props or hook arguments. If the value should change, update it where it is owned and pass an update callback, or use local state"), note: Some("React Compiler skipped optimizing this component or hook"), severity: Error, code: OxcCode { scope: Some("react-compiler"), number: Some("Immutability") }, url: Some("https://react.dev/reference/eslint-plugin-react-hooks/lints/immutability") } }
+
+```

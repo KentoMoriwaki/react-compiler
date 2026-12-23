@@ -3,7 +3,7 @@
 //! Each input under `fixtures/` (copied from upstream
 //! `babel-plugin-react-compiler/src/__tests__/fixtures/compiler`) is parsed,
 //! analysed, and run through [`oxc_react_compiler::compile`]; the compiled output
-//! plus diagnostics are snapshotted with `insta` into `tests/snapshots/`.
+//! plus diagnostics are compared with the adjacent `<name>.expect.md`.
 //!
 //! Per-fixture options come from the first-line `// @directive` pragmas, mirroring
 //! the upstream `snap` runner: the base config is `compilationMode: all` /
@@ -12,12 +12,15 @@
 //! as upstream ignores unknown keys.
 //!
 //! The snapshots are oxc's *own* golden output, so any change in compiler behaviour
-//! surfaces as a diff. Regenerate with `cargo insta accept` after reviewing.
+//! surfaces as a diff. Run with `UPDATE_FIXTURES=1` to regenerate and review the diff.
 
 use std::{
-    ffi::OsStr,
-    fs,
-    path::{Component, Path, PathBuf},
+    collections::BTreeMap,
+    env, fs, io,
+    num::NonZeroUsize,
+    path::{Path, PathBuf},
+    sync::Mutex,
+    thread,
 };
 
 use cow_utils::CowUtils;
@@ -33,26 +36,128 @@ use common::parse_pragma;
 
 #[test]
 fn snapshots() {
-    // Deeply nested fixtures can overflow libtest's default 2 MiB stack during
-    // semantic analysis on s390x. Match the formatter conformance suite's stack size.
-    std::thread::Builder::new()
-        .stack_size(16 * 1024 * 1024)
-        .spawn(run_snapshots)
-        .unwrap()
-        .join()
-        .unwrap();
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("fixtures");
+    let update = env::var("UPDATE_FIXTURES").as_deref() == Ok("1");
+    let filter = env::var("FIXTURE_FILTER").unwrap_or_default();
+    let mut fixtures = BTreeMap::new();
+    collect_fixtures(&root, &mut fixtures);
+    fixtures.retain(|expectation, input| {
+        let path = input.as_ref().unwrap_or(expectation).strip_prefix(&root).unwrap();
+        path.to_string_lossy().cow_replace('\\', "/").contains(&filter)
+    });
+    let checked = fixtures.len();
+    assert!(checked > 0, "No fixtures matched {filter:?}");
+
+    let workers = env::var("FIXTURE_THREADS")
+        .map(|s| {
+            s.parse::<NonZeroUsize>().expect("FIXTURE_THREADS must be a positive integer").get()
+        })
+        .unwrap_or_else(|_| thread::available_parallelism().map_or(1, NonZeroUsize::get).min(8))
+        .min(checked);
+    let mut results = vec![Ok(String::new()); checked];
+    // Each worker borrows one input and its own output slot. Release the lock
+    // before compiling so slow fixtures don't hold up the other workers.
+    let jobs = Mutex::new(fixtures.iter().zip(&mut results));
+    thread::scope(|scope| {
+        for _ in 0..workers {
+            // Deep fixtures can overflow the default stack on s390x.
+            thread::Builder::new()
+                .stack_size(16 * 1024 * 1024)
+                .spawn_scoped(scope, || {
+                    loop {
+                        let Some(((expectation, input), result)) = jobs.lock().unwrap().next()
+                        else {
+                            break;
+                        };
+                        *result = match input {
+                            Some(input) => render_fixture(input),
+                            None => {
+                                Err(format!("{}: no corresponding input", expectation.display()))
+                            }
+                        };
+                    }
+                })
+                .unwrap();
+        }
+    });
+
+    // Validate every outcome before writing anything. Updating snapshots must
+    // never bless an unexpected failure or a newly successful error fixture.
+    let mut failures = 0;
+    for error in results.iter().filter_map(|result| result.as_ref().err()) {
+        eprintln!("{error}");
+        failures += 1;
+    }
+    assert_eq!(failures, 0, "{failures} of {checked} fixtures failed validation");
+
+    for (expectation, actual) in fixtures.keys().zip(results) {
+        if !check_expectation(expectation, &actual.unwrap(), update) {
+            failures += 1;
+        }
+    }
+    assert_eq!(
+        failures, 0,
+        "{failures} of {checked} fixtures failed. Rerun with UPDATE_FIXTURES=1 and review the diff."
+    );
 }
 
-fn run_snapshots() {
-    let fixtures = concat!(env!("CARGO_MANIFEST_DIR"), "/fixtures");
-    insta::glob!(fixtures, "**/*.{js,cjs,mjs,ts,cts,mts,jsx,tsx}", |path| {
-        let source = fs::read_to_string(path).unwrap();
-        let source = normalize_newlines(&source);
-        let snapshot = run_fixture(&source);
-        insta::with_settings!({ prepend_module_to_snapshot => false, snapshot_suffix => "", omit_expression => true }, {
-            insta::assert_snapshot!(snapshot_name(path), snapshot);
-        });
-    });
+fn check_expectation(path: &Path, actual: &str, update: bool) -> bool {
+    let expected = match fs::read_to_string(path) {
+        Ok(text) => Some(normalize_newlines(&text)),
+        Err(err) if err.kind() == io::ErrorKind::NotFound => None,
+        Err(err) => panic!("{}: {err}", path.display()),
+    };
+    if expected.as_deref() == Some(actual) {
+        return true;
+    }
+    if update {
+        fs::write(path, actual).unwrap_or_else(|err| panic!("{}: {err}", path.display()));
+        return true;
+    }
+    if let Some(expected) = expected {
+        let mut before = expected.split_inclusive('\n').peekable();
+        let mut after = actual.split_inclusive('\n').peekable();
+        let mut line = 1;
+        while before.peek() == after.peek() {
+            before.next();
+            after.next();
+            line += 1;
+        }
+        eprintln!(
+            "{}:{line}\n- {:?}\n+ {:?}",
+            path.display(),
+            before.next().unwrap_or("<EOF>"),
+            after.next().unwrap_or("<EOF>")
+        );
+    } else {
+        eprintln!("Missing {}", path.display());
+    }
+    false
+}
+
+// Index by the full expectation path so identically named inputs in different
+// directories stay independent. An expectation without an input remains None.
+fn collect_fixtures(dir: &Path, fixtures: &mut BTreeMap<PathBuf, Option<PathBuf>>) {
+    for entry in fs::read_dir(dir).unwrap() {
+        let entry = entry.unwrap();
+        let path = entry.path();
+        let kind = entry.file_type().unwrap();
+        if kind.is_dir() {
+            collect_fixtures(&path, fixtures);
+        } else if kind.is_file() {
+            match path.extension().and_then(|ext| ext.to_str()) {
+                Some("js" | "cjs" | "mjs" | "ts" | "cts" | "mts" | "jsx" | "tsx") => {
+                    let input = fixtures.entry(path.with_extension("expect.md")).or_default();
+                    assert!(input.is_none(), "{path:?} shares an expectation with {input:?}");
+                    *input = Some(path);
+                }
+                Some("md") if entry.file_name().to_string_lossy().ends_with(".expect.md") => {
+                    fixtures.entry(path).or_default();
+                }
+                _ => {}
+            }
+        }
+    }
 }
 
 fn normalize_newlines(source: &str) -> String {
@@ -61,13 +166,16 @@ fn normalize_newlines(source: &str) -> String {
 
 /// Parse, analyse, compile, and render the compiled program + diagnostics, plus any
 /// divergence between the read-only `lint` entry point and `compile`.
-fn run_fixture(source: &str) -> String {
+fn render_fixture(input: &Path) -> Result<String, String> {
+    let source = normalize_newlines(&fs::read_to_string(input).unwrap());
+    let source = source.as_str();
+    let language = match input.extension().and_then(|ext| ext.to_str()) {
+        Some("tsx") => "tsx",
+        Some("jsx") => "jsx",
+        Some("ts" | "cts" | "mts") => "typescript",
+        _ => "javascript",
+    };
     let (source_type, options) = parse_pragma(source);
-    // In lint output mode the compiler validates without rewriting the program, so
-    // `changed` is always false. Upstream's `snap` runner still emits the (unmodified)
-    // code in that mode alongside the reported findings, so mirror that here rather
-    // than collapsing to "No changes." — otherwise every lint fixture would look like a
-    // bail-out even though the compiler ran to completion.
     let lint_mode = CompilerOutputMode::from_opts(&options) == CompilerOutputMode::Lint;
 
     let allocator = Allocator::default();
@@ -75,8 +183,7 @@ fn run_fixture(source: &str) -> String {
     let mut program = parsed.program;
 
     let mut out = String::new();
-    // Surface parse failures rather than silently compiling a recovered/dummy AST.
-    push_diagnostics(&mut out, "Parse errors", parsed.diagnostics.as_slice());
+    push_section(&mut out, "Input", language, source);
 
     // `compile` and `lint` both borrow a `Semantic` built from the pristine program;
     // scope the borrow so it ends before the output rewrites the program. `compile`
@@ -93,25 +200,54 @@ fn run_fixture(source: &str) -> String {
         let lint_result = lint(&program, &semantic, &allocator, options);
         (output, diagnostics, fatal, lint_result)
     };
+    // Match upstream snap's isExpectError and runner-worker: only a failed
+    // parse or fatal transform counts. Non-fatal and lint-only diagnostics
+    // can accompany a successful transform.
+    let name = input.file_name().unwrap().to_string_lossy();
+    let expect_error = name.starts_with("error.") || name.starts_with("todo.error");
+    let failed = !parsed.diagnostics.is_empty() || fatal;
+    if expect_error && !failed {
+        return Err(format!(
+            "{}: expected an error but compilation succeeded. Remove the error prefix if intentional.",
+            input.display()
+        ));
+    }
+    if !expect_error && failed {
+        return Err(format!(
+            "{}: expected success but compilation failed. Use an error. prefix if intentional.\n{}{}",
+            input.display(),
+            diagnostics_body(parsed.diagnostics.as_slice()),
+            diagnostics_body(diagnostics.as_slice())
+        ));
+    }
+
     let changed = output.is_some();
     if let Some(output) = output {
         output.transform(&mut program);
     }
 
-    push_diagnostics(&mut out, "Diagnostics", diagnostics.as_slice());
-    // Mirror the upstream `snap` runner, which always re-emits the program as
-    // `## Code` unless a hard error turns the output into `## Error`. So when the
-    // compiler cleanly declines to change anything (e.g. `@expectNothingCompiled`,
-    // or a file with no React-like functions), or when a lint-mode run reports
-    // findings without rewriting the program, echo the reprinted source rather than
-    // the `No changes.` marker. The marker is kept only when a non-lint run is
-    // fatal (a parse failure or an escalated compile diagnostic), where upstream
-    // emits no code — and echoing a parse-recovered AST would be misleading.
-    let clean = parsed.diagnostics.is_empty() && !fatal;
-    if changed || clean || lint_mode {
-        out.push_str(&Codegen::new().build(&program).code);
-    } else {
-        out.push_str("No changes.");
+    // Reprint unchanged and lint-mode programs too, but omit code on a hard
+    // failure so a recovered AST isn't mistaken for a successful transform.
+    let emit_code = changed || !failed || lint_mode;
+    if emit_code {
+        push_section(&mut out, "Code", language, &Codegen::new().build(&program).code);
+    }
+    if !parsed.diagnostics.is_empty() {
+        push_section(
+            &mut out,
+            "Parse errors",
+            "text",
+            &diagnostics_body(parsed.diagnostics.as_slice()),
+        );
+    }
+    let transform_body = diagnostics_body(diagnostics.as_slice());
+    if !transform_body.is_empty() {
+        push_section(
+            &mut out,
+            if fatal { "Error" } else { "Diagnostics" },
+            "text",
+            &transform_body,
+        );
     }
 
     // Cross-check the read-only `lint` entry point against `compile`. Both funnel
@@ -122,7 +258,6 @@ fn run_fixture(source: &str) -> String {
     // gain lint-only findings, while `@enableEmitHookGuards` conversely errors only when
     // emitting. Surface any divergence in the snapshot so it stays reviewed rather than
     // drifting silently.
-    let transform_body = diagnostics_body(diagnostics.as_slice());
     // `lint` wraps each compiler diagnostic with its category for routing. Compare
     // only the wrapped diagnostic so lint and transform modes remain byte-identical.
     let lint_diagnostics = lint_result
@@ -136,26 +271,28 @@ fn run_fixture(source: &str) -> String {
     // bailout can preserve the source while lint continues to report errors;
     // under all_errors, those additional lint diagnostics can also be fatal.
     if !fatal && lint_body != transform_body {
-        out.push_str("\n\nLint-mode diagnostics (differ from transform):\n\n");
-        out.push_str(if lint_body.is_empty() { "(none)\n" } else { &lint_body });
+        push_section(
+            &mut out,
+            "Lint-mode diagnostics (differ from transform)",
+            "text",
+            if lint_body.is_empty() { "(none)" } else { &lint_body },
+        );
     }
     if !fatal && lint_result.fatal {
         assert_ne!(lint_body, transform_body, "fatality differs without additional diagnostics");
         out.push_str("\nLint mode is fatal.\n");
     }
-    out
+    Ok(out)
 }
 
-/// Append a `"{label}:\n\n{diag}\n…\n"` section, or nothing when there are none.
-fn push_diagnostics(out: &mut String, label: &str, diagnostics: &[impl std::fmt::Debug]) {
-    let body = diagnostics_body(diagnostics);
-    if body.is_empty() {
-        return;
+/// Use a longer fence when a fixture itself contains Markdown fences.
+fn push_section(out: &mut String, heading: &str, language: &str, body: &str) {
+    let longest = body.split(|c| c != '`').map(str::len).max().unwrap_or(0);
+    let fence = "`".repeat(3.max(longest + 1));
+    if !out.is_empty() {
+        out.push('\n');
     }
-    out.push_str(label);
-    out.push_str(":\n\n");
-    out.push_str(&body);
-    out.push('\n');
+    out.push_str(&format!("## {heading}\n\n{fence}{language}\n{body}\n{fence}\n"));
 }
 
 /// Render diagnostics as one `{diag:?}` line each, or `""` when there are none.
@@ -165,31 +302,4 @@ fn diagnostics_body(diagnostics: &[impl std::fmt::Debug]) -> String {
         body.push_str(&format!("{diagnostic:?}\n"));
     }
     body
-}
-
-/// Snapshot name = fixture path under `fixtures/`, extension dropped and path
-/// separators replaced with `__`, so nested fixtures with the same basename
-/// don't collide.
-fn snapshot_name(path: &Path) -> String {
-    let components = path.components().collect::<Vec<_>>();
-    let start = components
-        .iter()
-        .rposition(|component| {
-            matches!(component, Component::Normal(part) if *part == OsStr::new("fixtures"))
-        })
-        .map_or(0, |index| index + 1);
-
-    let mut rel = PathBuf::new();
-    for component in &components[start..] {
-        rel.push(component.as_os_str());
-    }
-    rel.set_extension("");
-
-    rel.components()
-        .filter_map(|component| match component {
-            Component::Normal(part) => Some(part.to_string_lossy()),
-            _ => None,
-        })
-        .collect::<Vec<_>>()
-        .join("__")
 }

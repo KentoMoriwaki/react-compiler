@@ -1,0 +1,40 @@
+## Input
+
+```javascript
+import {fbs} from 'fbt';
+
+function Component(text = <fbs desc="Greeting">Hello</fbs>) {
+  function fbs() {}
+  return <div>{text}</div>;
+}
+
+export const FIXTURE_ENTRYPOINT = {
+  fn: Component,
+  params: [],
+};
+
+```
+
+## Code
+
+```javascript
+import { fbs } from "fbt";
+function Component(text = <fbs desc="Greeting">Hello</fbs>) {
+	function fbs() {}
+	return <div>{text}</div>;
+}
+export const FIXTURE_ENTRYPOINT = {
+	fn: Component,
+	params: []
+};
+
+```
+
+## Lint-mode diagnostics (differ from transform)
+
+```text
+OxcDiagnostic { inner: OxcDiagnosticInner { message: "(BuildHIR::node.lowerReorderableExpression) Expression type `JSXElement` cannot be safely reordered", labels: [LabeledSpan { label: Some("`JSXElement` cannot be safely reordered"), span: Span { start: 52, end: 84 }, primary: true }], help: Some("Rewrite the highlighted code using syntax supported by React Compiler"), note: Some("React Compiler skipped optimizing this component or hook"), severity: Advice, code: OxcCode { scope: Some("react-compiler"), number: Some("Todo") }, url: Some("https://react.dev/reference/eslint-plugin-react-hooks/lints/unsupported-syntax") } }
+
+```
+
+Lint mode is fatal.

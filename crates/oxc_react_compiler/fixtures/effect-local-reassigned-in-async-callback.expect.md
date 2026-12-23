@@ -1,0 +1,91 @@
+## Input
+
+```javascript
+// @validateNoFreezingKnownMutableFunctions
+import { useEffect } from 'react';
+
+export function useAfterRun(run) {
+  useEffect(() => {
+    let timeoutId;
+    const go = async () => {
+      await run();
+      timeoutId = setTimeout(() => {}, 10);
+    };
+    go();
+    return () => clearTimeout(timeoutId);
+  }, [run]);
+}
+
+const first = () => {
+  'use no memo';
+  return Promise.resolve();
+};
+const second = () => {
+  'use no memo';
+  return Promise.resolve();
+};
+export const FIXTURE_ENTRYPOINT = {
+  fn: run => {
+    'use no memo';
+    return useAfterRun(run);
+  },
+  params: [first],
+  sequentialRenders: [first, first, second, first],
+};
+
+```
+
+## Code
+
+```javascript
+import { c as _c } from "react/compiler-runtime";
+// @validateNoFreezingKnownMutableFunctions
+import { useEffect } from "react";
+export function useAfterRun(run) {
+	const $ = _c(3);
+	let t0;
+	let t1;
+	if ($[0] !== run) {
+		t0 = () => {
+			let timeoutId;
+			const go = async () => {
+				await run();
+				timeoutId = setTimeout(_temp, 10);
+			};
+			go();
+			return () => clearTimeout(timeoutId);
+		};
+		t1 = [run];
+		$[0] = run;
+		$[1] = t0;
+		$[2] = t1;
+	} else {
+		t0 = $[1];
+		t1 = $[2];
+	}
+	useEffect(t0, t1);
+}
+function _temp() {}
+const first = () => {
+	"use no memo";
+	return Promise.resolve();
+};
+const second = () => {
+	"use no memo";
+	return Promise.resolve();
+};
+export const FIXTURE_ENTRYPOINT = {
+	fn: (run) => {
+		"use no memo";
+		return useAfterRun(run);
+	},
+	params: [first],
+	sequentialRenders: [
+		first,
+		first,
+		second,
+		first
+	]
+};
+
+```

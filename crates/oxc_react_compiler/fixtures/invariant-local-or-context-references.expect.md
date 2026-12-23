@@ -1,0 +1,117 @@
+## Input
+
+```javascript
+import {useState} from 'react';
+import {throwInput} from 'shared-runtime';
+
+export const useFoot = ({value}) => {
+  const [state, setState] = useState(null);
+  if (state?.error !== value) {
+    try {
+      throwInput(value);
+    } catch (err) {
+      setState(_prevState => ({
+        loading: false,
+        error: err,
+      }));
+    }
+  }
+  return state?.error;
+};
+
+function Component({value}) {
+  const error = useFoot({value});
+  try {
+    throwInput(error);
+  } catch (err) {
+    const read = () => err;
+    err = err + '!';
+    return read();
+  }
+}
+
+export const FIXTURE_ENTRYPOINT = {
+  fn: Component,
+  params: [{value: 'first'}],
+  sequentialRenders: [{value: 'first'}, {value: 'first'}, {value: 'second'}],
+};
+
+```
+
+## Code
+
+```javascript
+import { c as _c } from "react/compiler-runtime";
+import { useState } from "react";
+import { throwInput } from "shared-runtime";
+export const useFoot = (t0) => {
+	const $ = _c(2);
+	const { value } = t0;
+	const [state, setState] = useState(null);
+	if (state?.error !== value) {
+		try {
+			throwInput(value);
+		} catch (t1) {
+			const err = t1;
+			let t2;
+			if ($[0] !== err) {
+				t2 = (_prevState) => ({
+					loading: false,
+					error: err
+				});
+				$[0] = err;
+				$[1] = t2;
+			} else {
+				t2 = $[1];
+			}
+			setState(t2);
+		}
+	}
+	return state?.error;
+};
+function Component(t0) {
+	const $ = _c(4);
+	const { value } = t0;
+	let t1;
+	if ($[0] !== value) {
+		t1 = { value };
+		$[0] = value;
+		$[1] = t1;
+	} else {
+		t1 = $[1];
+	}
+	const error = useFoot(t1);
+	let t2;
+	if ($[2] !== error) {
+		t2 = Symbol.for("react.early_return_sentinel");
+		bb0: {
+			try {
+				throwInput(error);
+			} catch (t3) {
+				let err = t3;
+				const read = () => err;
+				err = err + "!";
+				t2 = read();
+				break bb0;
+			}
+		}
+		$[2] = error;
+		$[3] = t2;
+	} else {
+		t2 = $[3];
+	}
+	if (t2 !== Symbol.for("react.early_return_sentinel")) {
+		return t2;
+	}
+}
+export const FIXTURE_ENTRYPOINT = {
+	fn: Component,
+	params: [{ value: "first" }],
+	sequentialRenders: [
+		{ value: "first" },
+		{ value: "first" },
+		{ value: "second" }
+	]
+};
+
+```

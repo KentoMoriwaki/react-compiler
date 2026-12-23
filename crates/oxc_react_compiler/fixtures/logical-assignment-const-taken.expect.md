@@ -1,0 +1,63 @@
+## Input
+
+```javascript
+// @panicThreshold:"none"
+function NullishComponent() {
+  const value = null;
+  value ??= 2;
+  return value;
+}
+
+function OrComponent() {
+  const value = false;
+  value ||= true;
+  return value;
+}
+
+function AndComponent() {
+  const value = true;
+  value &&= false;
+  return value;
+}
+
+export const FIXTURE_ENTRYPOINT = {
+  fn: NullishComponent,
+  params: [],
+};
+
+```
+
+## Code
+
+```javascript
+// @panicThreshold:"none"
+function NullishComponent() {
+	const value = null;
+	value ??= 2;
+	return value;
+}
+function OrComponent() {
+	const value = false;
+	value ||= true;
+	return value;
+}
+function AndComponent() {
+	const value = true;
+	value &&= false;
+	return value;
+}
+export const FIXTURE_ENTRYPOINT = {
+	fn: NullishComponent,
+	params: []
+};
+
+```
+
+## Diagnostics
+
+```text
+OxcDiagnostic { inner: OxcDiagnosticInner { message: "Logical assignment to `const` variable `value` is not supported", labels: [LabeledSpan { label: Some("Cannot compile logical assignment to const `value`"), span: Span { start: 80, end: 85 }, primary: true }], help: Some("Declare `value` with `let` if it may be assigned, or write a nullish/logical expression instead of a logical assignment"), note: Some("React Compiler skipped optimizing this component or hook"), severity: Advice, code: OxcCode { scope: Some("react-compiler"), number: Some("Todo") }, url: Some("https://react.dev/reference/eslint-plugin-react-hooks/lints/unsupported-syntax") } }
+OxcDiagnostic { inner: OxcDiagnosticInner { message: "Logical assignment to `const` variable `value` is not supported", labels: [LabeledSpan { label: Some("Cannot compile logical assignment to const `value`"), span: Span { start: 162, end: 167 }, primary: true }], help: Some("Declare `value` with `let` if it may be assigned, or write a nullish/logical expression instead of a logical assignment"), note: Some("React Compiler skipped optimizing this component or hook"), severity: Advice, code: OxcCode { scope: Some("react-compiler"), number: Some("Todo") }, url: Some("https://react.dev/reference/eslint-plugin-react-hooks/lints/unsupported-syntax") } }
+OxcDiagnostic { inner: OxcDiagnosticInner { message: "Logical assignment to `const` variable `value` is not supported", labels: [LabeledSpan { label: Some("Cannot compile logical assignment to const `value`"), span: Span { start: 247, end: 252 }, primary: true }], help: Some("Declare `value` with `let` if it may be assigned, or write a nullish/logical expression instead of a logical assignment"), note: Some("React Compiler skipped optimizing this component or hook"), severity: Advice, code: OxcCode { scope: Some("react-compiler"), number: Some("Todo") }, url: Some("https://react.dev/reference/eslint-plugin-react-hooks/lints/unsupported-syntax") } }
+
+```

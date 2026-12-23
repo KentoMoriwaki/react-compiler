@@ -1,0 +1,82 @@
+## Input
+
+```tsx
+function Component({suffix, offset}: {suffix: string | null; offset: number | null}) {
+  let text = 'prefix';
+  let count = 10;
+
+  if (suffix) {
+    text += suffix;
+  }
+  if (offset) {
+    count -= offset;
+  }
+
+  return <div>{text}: {count}</div>;
+}
+
+
+const sproutInputs = [
+  [{suffix:null,offset:null}],
+  [{suffix:"!",offset:3}],
+];
+export const FIXTURE_ENTRYPOINT = {
+  fn: args => {
+    "use no memo";
+    return Component(...args);
+  },
+  params: [sproutInputs[0]],
+  sequentialRenders: [sproutInputs[0], sproutInputs[0], ...sproutInputs.slice(1), sproutInputs.at(-1), sproutInputs[0]],
+};
+
+```
+
+## Code
+
+```tsx
+import { c as _c } from "react/compiler-runtime";
+function Component(t0) {
+	const $ = _c(3);
+	const { suffix, offset } = t0;
+	let text = "prefix";
+	let count = 10;
+	if (suffix) {
+		text = "prefix" + suffix;
+	}
+	if (offset) {
+		count = 10 - offset;
+	}
+	let t1;
+	if ($[0] !== count || $[1] !== text) {
+		t1 = <div>{text}: {count}</div>;
+		$[0] = count;
+		$[1] = text;
+		$[2] = t1;
+	} else {
+		t1 = $[2];
+	}
+	return t1;
+}
+const sproutInputs = [[{
+	suffix: null,
+	offset: null
+}], [{
+	suffix: "!",
+	offset: 3
+}]];
+export const FIXTURE_ENTRYPOINT = {
+	fn: (args) => {
+		"use no memo";
+		return Component(...args);
+	},
+	params: [sproutInputs[0]],
+	sequentialRenders: [
+		sproutInputs[0],
+		sproutInputs[0],
+		...sproutInputs.slice(1),
+		sproutInputs.at(-1),
+		sproutInputs[0]
+	]
+};
+
+```

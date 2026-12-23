@@ -1,0 +1,68 @@
+## Input
+
+```javascript
+function component(value) {
+  return {
+    1n: value,
+    0x10n: value,
+    0o10n: value,
+    0b10n: value,
+    9007199254740993n: value,
+  };
+}
+
+
+const sproutInputs = [
+  [1],
+  [2],
+];
+export const FIXTURE_ENTRYPOINT = {
+  fn: args => {
+    "use no memo";
+    return component(...args);
+  },
+  params: [sproutInputs[0]],
+  sequentialRenders: [sproutInputs[0], sproutInputs[0], ...sproutInputs.slice(1), sproutInputs.at(-1), sproutInputs[0]],
+};
+
+```
+
+## Code
+
+```javascript
+import { c as _c } from "react/compiler-runtime";
+function component(value) {
+	const $ = _c(2);
+	let t0;
+	if ($[0] !== value) {
+		t0 = {
+			"1": value,
+			"16": value,
+			"8": value,
+			"2": value,
+			"9007199254740993": value
+		};
+		$[0] = value;
+		$[1] = t0;
+	} else {
+		t0 = $[1];
+	}
+	return t0;
+}
+const sproutInputs = [[1], [2]];
+export const FIXTURE_ENTRYPOINT = {
+	fn: (args) => {
+		"use no memo";
+		return component(...args);
+	},
+	params: [sproutInputs[0]],
+	sequentialRenders: [
+		sproutInputs[0],
+		sproutInputs[0],
+		...sproutInputs.slice(1),
+		sproutInputs.at(-1),
+		sproutInputs[0]
+	]
+};
+
+```

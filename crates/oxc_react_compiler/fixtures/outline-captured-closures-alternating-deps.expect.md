@@ -1,0 +1,97 @@
+## Input
+
+```jsx
+import {Stringify} from 'shared-runtime';
+
+function Component({a, b}) {
+  const readA = () => a;
+  const readB = () => b;
+  return <Stringify onClick={() => [readA(), readB()]} shouldInvokeFns={true} />;
+}
+
+export const FIXTURE_ENTRYPOINT = {
+  fn: Component,
+  params: [{a: 'a1', b: 'b1'}],
+  sequentialRenders: [
+    {a: 'a1', b: 'b1'},
+    {a: 'a2', b: 'b1'},
+    {a: 'a2', b: 'b2'},
+    {a: 'a3', b: 'b2'},
+  ],
+};
+
+```
+
+## Code
+
+```jsx
+import { c as _c } from "react/compiler-runtime";
+import { Stringify } from "shared-runtime";
+function Component(t0) {
+	const $ = _c(7);
+	const { a, b } = t0;
+	let t1;
+	if ($[0] !== a) {
+		t1 = _temp(a);
+		$[0] = a;
+		$[1] = t1;
+	} else {
+		t1 = $[1];
+	}
+	const readA = t1;
+	let t2;
+	if ($[2] !== b) {
+		t2 = _temp2(b);
+		$[2] = b;
+		$[3] = t2;
+	} else {
+		t2 = $[3];
+	}
+	const readB = t2;
+	let t3;
+	if ($[4] !== readA || $[5] !== readB) {
+		t3 = <Stringify onClick={_temp3(readA, readB)} shouldInvokeFns={true} />;
+		$[4] = readA;
+		$[5] = readB;
+		$[6] = t3;
+	} else {
+		t3 = $[6];
+	}
+	return t3;
+}
+function _temp3(readA, readB) {
+	return () => [readA(), readB()];
+}
+function _temp2(b) {
+	return () => b;
+}
+function _temp(a) {
+	return () => a;
+}
+export const FIXTURE_ENTRYPOINT = {
+	fn: Component,
+	params: [{
+		a: "a1",
+		b: "b1"
+	}],
+	sequentialRenders: [
+		{
+			a: "a1",
+			b: "b1"
+		},
+		{
+			a: "a2",
+			b: "b1"
+		},
+		{
+			a: "a2",
+			b: "b2"
+		},
+		{
+			a: "a3",
+			b: "b2"
+		}
+	]
+};
+
+```

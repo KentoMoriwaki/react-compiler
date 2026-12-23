@@ -1,0 +1,47 @@
+## Input
+
+```javascript
+// @validateExhaustiveEffectDependencies:"all" @outputMode:"lint" @panicThreshold:"none" @lintSkipReactiveScopePasses
+import {useEffect, useRef, useState} from 'react';
+
+// Without useMemo/useCallback, lint skips the reactive-scope passes but still
+// infers reactive places for the effect: props are required dependencies,
+// while the state setter and the ref are stable and may be omitted.
+function Component({value, other}) {
+  const [count, setCount] = useState(0);
+  const ref = useRef(null);
+  useEffect(() => {
+    setCount(value);
+    ref.current = other;
+  }, []);
+  return <div>{count}</div>;
+}
+
+```
+
+## Code
+
+```javascript
+// @validateExhaustiveEffectDependencies:"all" @outputMode:"lint" @panicThreshold:"none" @lintSkipReactiveScopePasses
+import { useEffect, useRef, useState } from "react";
+// Without useMemo/useCallback, lint skips the reactive-scope passes but still
+// infers reactive places for the effect: props are required dependencies,
+// while the state setter and the ref are stable and may be omitted.
+function Component({ value, other }) {
+	const [count, setCount] = useState(0);
+	const ref = useRef(null);
+	useEffect(() => {
+		setCount(value);
+		ref.current = other;
+	}, []);
+	return <div>{count}</div>;
+}
+
+```
+
+## Diagnostics
+
+```text
+OxcDiagnostic { inner: OxcDiagnosticInner { message: "Found missing effect dependencies", labels: [LabeledSpan { label: Some("This dependency list is missing values used by the callback"), span: Span { start: 570, end: 572 }, primary: true }, LabeledSpan { label: Some("Missing dependency `other`"), span: Span { start: 558, end: 563 }, primary: false }, LabeledSpan { label: Some("Missing dependency `value`"), span: Span { start: 532, end: 537 }, primary: false }], help: Some("Missing dependencies can cause an effect to fire less often than it should"), note: Some("React Compiler skipped optimizing this component or hook"), severity: Error, code: OxcCode { scope: Some("react-compiler"), number: Some("EffectExhaustiveDependencies") }, url: Some("https://react.dev/reference/eslint-plugin-react-hooks/lints/exhaustive-deps") } }
+
+```

@@ -33,7 +33,7 @@ Add fixtures only; do not add Rust unit tests or inline linter `Tester` cases.
 
 | Behavior                                       | Location                                                                                 |
 | ---------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| Compiler output and diagnostics                | `fixtures/`, snapshotted to `tests/snapshots/` (subdirectories joined with `__`)         |
+| Compiler output and diagnostics                | `fixtures/`, with an adjacent `<name>.expect.md` for each input                          |
 | Oxlint integration (rule options, file gating) | `apps/oxlint/test/fixtures/react_<topic>/` with `.oxlintrc.json` and `files/` (oxc repo) |
 | `transform-react` options                      | `napi/transform-react/test/fixtures/<name>/` (react-compiler repo)                       |
 
@@ -44,7 +44,7 @@ Add fixtures only; do not add Rust unit tests or inline linter `Tester` cases.
   - Prefix fixtures that are expected to fail with `error.invalid-`, `error.todo-`, or `error.bug-`
   - When a change makes such a fixture compile, rename it without the prefix and remove the old snapshot
 - Use `@outputMode:"lint"` for lint-only behavior; the snapshot records `Lint-mode diagnostics (differ from transform)` when `lint` and `compile` disagree
-- Snapshots are Oxc's golden output; never edit them by hand, and review them with the `insta-snapshots` skill
+- Generate expectations with `UPDATE_FIXTURES=1 cargo test -p oxc_react_compiler --test snapshot` and review the diff. Never edit expectations by hand
 - Executable fixtures must export a usable `FIXTURE_ENTRYPOINT` with real inputs for `just sprout` (react-compiler repo), which compares original and compiled runtime behavior; missing entrypoints and `TodoAdd` placeholders fail CI
 - Cover unchanged and changed inputs with `sequentialRenders` when a fixture exercises memoization across renders
 - Keep snapshot and Sprout pragma configuration together in `tests/common/mod.rs`; document concrete snapshot-only runtime limitations in `tasks/sprout/src/exclusions.ts` (react-compiler repo)

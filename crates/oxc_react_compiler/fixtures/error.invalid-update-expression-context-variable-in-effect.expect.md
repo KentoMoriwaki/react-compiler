@@ -1,0 +1,38 @@
+## Input
+
+```javascript
+import {useEffect} from 'react';
+
+function Component() {
+  let local = 0;
+
+  const reassignLocal = newValue => {
+    local++;
+  };
+
+  const onMount = newValue => {
+    reassignLocal('hello');
+
+    if (local === newValue) {
+      console.log('`local` was updated!');
+    } else {
+      throw new Error('`local` not updated!');
+    }
+  };
+
+  useEffect(() => {
+    onMount();
+  }, [onMount]);
+
+  return null;
+}
+
+```
+
+## Error
+
+```text
+OxcDiagnostic { inner: OxcDiagnosticInner { message: "Cannot reassign variable after render completes", labels: [LabeledSpan { label: Some("Cannot reassign `local` after render completes"), span: Span { start: 117, end: 122 }, primary: true }, LabeledSpan { label: Some("`local` is declared here"), span: Span { start: 63, end: 68 }, primary: false }], help: Some("Reassigning `local` after render has completed can cause inconsistent behavior on subsequent renders. Consider using state instead"), note: Some("React Compiler skipped optimizing this component or hook"), severity: Error, code: OxcCode { scope: Some("react-compiler"), number: Some("Immutability") }, url: Some("https://react.dev/reference/eslint-plugin-react-hooks/lints/immutability") } }
+OxcDiagnostic { inner: OxcDiagnosticInner { message: "Cannot modify local variables after render completes", labels: [LabeledSpan { label: Some("This modifies `local`"), span: Span { start: 117, end: 122 }, primary: true }, LabeledSpan { label: Some("This function may (indirectly) reassign or modify `local` after render"), span: Span { start: 350, end: 357 }, primary: false }], help: Some("This argument is a function which may reassign or mutate `local` after render, which can cause inconsistent behavior on subsequent renders. Consider using state instead"), note: Some("React Compiler skipped optimizing this component or hook"), severity: Error, code: OxcCode { scope: Some("react-compiler"), number: Some("Immutability") }, url: Some("https://react.dev/reference/eslint-plugin-react-hooks/lints/immutability") } }
+
+```

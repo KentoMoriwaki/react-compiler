@@ -1,0 +1,61 @@
+## Input
+
+```tsx
+// A named function expression can capture its own binding in a nested function.
+// Pruning must register that binding before following captured dependencies.
+// The component must still bail out when manual memoization cannot be preserved.
+import { memo, useCallback } from 'react';
+
+type ObjectiveID = number;
+type LevelData = {
+  mapId: string;
+  next?: ReadonlyArray<LevelData | readonly [ObjectiveID, LevelData]>;
+};
+type Props = {
+  level: LevelData;
+  maps: ReadonlyMap<string, { name: string }>;
+  parentLevel?: LevelData;
+  updateLevel: (level: unknown) => void;
+};
+
+export default memo(function Level({ level, parentLevel, ...commonProps }: Props) {
+  const { maps, updateLevel } = commonProps;
+  const node = maps.get(level.mapId)!;
+
+  const updateObjective = useCallback(
+    (objectiveId: ObjectiveID | null) => {
+      if (parentLevel) {
+        updateLevel({
+          ...parentLevel,
+          next: [...(parentLevel.next || [])].map((entry) => {
+            const isArray = Array.isArray(entry);
+            const { mapId } = isArray ? entry[1] : entry;
+            // Only mutate if the level id matches.
+            if (mapId === level.mapId) {
+              return objectiveId != null ? [objectiveId, mapId] : mapId;
+            }
+            return isArray ? [entry[0], mapId] : mapId;
+          }),
+        });
+      }
+    },
+    [level.mapId, parentLevel, updateLevel],
+  );
+
+  return (
+    <>
+      {getMapName(node.name)}
+      {level.next?.map(() => <Level level={level} {...commonProps} />)}
+    </>
+  );
+});
+
+```
+
+## Error
+
+```text
+OxcDiagnostic { inner: OxcDiagnosticInner { message: "Existing memoization could not be preserved", labels: [LabeledSpan { label: Some("This dependency may be modified later"), span: Span { start: 1379, end: 1390 }, primary: true }], help: Some("React Compiler has skipped optimizing this component because the existing manual memoization could not be preserved. This dependency may be mutated later, which could cause the value to change unexpectedly"), note: Some("React Compiler skipped optimizing this component or hook"), severity: Error, code: OxcCode { scope: Some("react-compiler"), number: Some("PreserveManualMemo") }, url: Some("https://react.dev/reference/eslint-plugin-react-hooks/lints/preserve-manual-memoization") } }
+OxcDiagnostic { inner: OxcDiagnosticInner { message: "Existing memoization could not be preserved", labels: [LabeledSpan { label: Some("Manual memoization is not preserved here"), span: Span { start: 771, end: 782 }, primary: true }, LabeledSpan { label: Some("Manual memoization callback starts here"), span: Span { start: 788, end: 789 }, primary: false }], help: Some("React Compiler could not prove that this useMemo/useCallback remains memoized. Fix related React Compiler errors inside the callback first. If manual memoization is not required for semantics, remove it; otherwise restructure the callback to avoid values that invalidate memoization"), note: Some("React Compiler skipped optimizing this component or hook"), severity: Error, code: OxcCode { scope: Some("react-compiler"), number: Some("PreserveManualMemo") }, url: Some("https://react.dev/reference/eslint-plugin-react-hooks/lints/preserve-manual-memoization") } }
+
+```

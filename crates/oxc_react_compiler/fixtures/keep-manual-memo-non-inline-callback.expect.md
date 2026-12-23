@@ -1,0 +1,35 @@
+## Input
+
+```jsx
+// @compilationMode:"infer" @panicThreshold:"none"
+// The callback is not an inline function, so its dependencies can't be checked. Skip the function.
+import { useMemo } from 'react';
+
+function List({ s, items }) {
+  const compute = () => sortBy(items, s);
+  const values = useMemo(compute, [items]);
+  return <Rows values={values} />;
+}
+
+```
+
+## Code
+
+```jsx
+// @compilationMode:"infer" @panicThreshold:"none"
+// The callback is not an inline function, so its dependencies can't be checked. Skip the function.
+import { useMemo } from "react";
+function List({ s, items }) {
+	const compute = () => sortBy(items, s);
+	const values = useMemo(compute, [items]);
+	return <Rows values={values} />;
+}
+
+```
+
+## Diagnostics
+
+```text
+OxcDiagnostic { inner: OxcDiagnosticInner { message: "Expected the first argument to be an inline function expression", labels: [LabeledSpan { label: Some("Expected the first argument to be an inline function expression"), span: Span { start: 282, end: 289 }, primary: true }], help: Some("Pass an inline function expression as the first argument"), note: Some("React Compiler skipped optimizing this component or hook"), severity: Error, code: OxcCode { scope: Some("react-compiler"), number: Some("UseMemo") }, url: Some("https://react.dev/reference/eslint-plugin-react-hooks/lints/use-memo") } }
+
+```

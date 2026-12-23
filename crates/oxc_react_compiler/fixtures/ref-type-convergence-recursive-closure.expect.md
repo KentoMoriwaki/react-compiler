@@ -1,0 +1,49 @@
+## Input
+
+```jsx
+import { useEffect } from 'react';
+export function Component() {
+  useEffect(() => {
+    let config = { onEvent: () => {} };
+    subscribe(() => {
+      config = { ...config };
+    });
+  }, []);
+  return <div />;
+}
+
+```
+
+## Code
+
+```jsx
+import { c as _c } from "react/compiler-runtime";
+import { useEffect } from "react";
+export function Component() {
+	const $ = _c(2);
+	let t0;
+	if ($[0] === Symbol.for("react.memo_cache_sentinel")) {
+		t0 = [];
+		$[0] = t0;
+	} else {
+		t0 = $[0];
+	}
+	useEffect(_temp2, t0);
+	let t1;
+	if ($[1] === Symbol.for("react.memo_cache_sentinel")) {
+		t1 = <div />;
+		$[1] = t1;
+	} else {
+		t1 = $[1];
+	}
+	return t1;
+}
+function _temp2() {
+	let config = { onEvent: _temp };
+	subscribe(() => {
+		config = { ...config };
+	});
+}
+function _temp() {}
+
+```

@@ -1,0 +1,67 @@
+## Input
+
+```javascript
+// Constant assignments in the branches of an `if` inside `try` make the
+// variable reactive through the `if`'s test.
+function Component({cond}) {
+  let value;
+  try {
+    if (cond) {
+      value = 'a';
+    } else {
+      value = 'b';
+    }
+  } catch {
+    value = 'c';
+  }
+  return <div>{value}</div>;
+}
+
+export const FIXTURE_ENTRYPOINT = {
+  fn: Component,
+  params: [{cond: true}],
+  sequentialRenders: [{cond: true}, {cond: false}, {cond: true}],
+};
+
+```
+
+## Code
+
+```javascript
+import { c as _c } from "react/compiler-runtime";
+// Constant assignments in the branches of an `if` inside `try` make the
+// variable reactive through the `if`'s test.
+function Component(t0) {
+	const $ = _c(2);
+	const { cond } = t0;
+	let value;
+	try {
+		if (cond) {
+			value = "a";
+		} else {
+			value = "b";
+		}
+	} catch {
+		value = "c";
+	}
+	let t1;
+	if ($[0] !== value) {
+		t1 = <div>{value}</div>;
+		$[0] = value;
+		$[1] = t1;
+	} else {
+		t1 = $[1];
+	}
+	return t1;
+}
+export const FIXTURE_ENTRYPOINT = {
+	fn: Component,
+	params: [{ cond: true }],
+	sequentialRenders: [
+		{ cond: true },
+		{ cond: false },
+		{ cond: true }
+	]
+};
+
+```

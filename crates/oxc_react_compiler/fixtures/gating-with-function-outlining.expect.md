@@ -1,0 +1,70 @@
+## Input
+
+```javascript
+// @gating
+import { useEffect } from 'react';
+
+// The outlined effect callback is inserted immediately after the gated
+// declaration (upstream inserts it before gating rewrites the statement),
+// not appended at the end of the program.
+function Component() {
+  useEffect(() => {
+    console.log('mounted');
+  }, []);
+  return null;
+}
+
+
+const sproutInputs = [
+  [],
+  [],
+];
+export const FIXTURE_ENTRYPOINT = {
+  fn: args => {
+    "use no memo";
+    return Component(...args);
+  },
+  params: [sproutInputs[0]],
+  sequentialRenders: sproutInputs,
+};
+
+```
+
+## Code
+
+```javascript
+import { c as _c } from "react/compiler-runtime";
+import { isForgetEnabled_Fixtures } from "ReactForgetFeatureFlag";
+// @gating
+import { useEffect } from "react";
+const Component = isForgetEnabled_Fixtures() ? function Component() {
+	const $ = _c(1);
+	let t0;
+	if ($[0] === Symbol.for("react.memo_cache_sentinel")) {
+		t0 = [];
+		$[0] = t0;
+	} else {
+		t0 = $[0];
+	}
+	useEffect(_temp, t0);
+	return null;
+} : function Component() {
+	useEffect(() => {
+		console.log("mounted");
+	}, []);
+	return null;
+};
+function _temp() {
+	console.log("mounted");
+}
+const sproutInputs = [[], []];
+export const FIXTURE_ENTRYPOINT = {
+	fn: (args) => {
+		"use no memo";
+		return Component(...args);
+	},
+	params: [sproutInputs[0]],
+	sequentialRenders: sproutInputs
+};
+
+```

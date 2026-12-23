@@ -1,0 +1,110 @@
+## Input
+
+```tsx
+import {useRef} from 'react';
+import {Stringify} from 'shared-runtime';
+
+function Component({a, b}) {
+  const logA = () => {
+    console.log(a.value);
+  };
+  const logB = () => {
+    console.log(b.value);
+  };
+  const hasLogged = useRef(false);
+  const log = () => {
+    if (!hasLogged.current) {
+      logA();
+      logB();
+      hasLogged.current = true;
+    }
+  };
+  return <Stringify log={log} shouldInvokeFns={true} />;
+}
+
+export const FIXTURE_ENTRYPOINT = {
+  fn: Component,
+  params: [{a: {value: 1}, b: {value: 2}}],
+  sequentialRenders: [
+    {a: {value: 1}, b: {value: 2}},
+    {a: {value: 3}, b: {value: 4}},
+  ],
+};
+
+```
+
+## Code
+
+```tsx
+import { c as _c } from "react/compiler-runtime";
+import { useRef } from "react";
+import { Stringify } from "shared-runtime";
+function Component(t0) {
+	const $ = _c(7);
+	const { a, b } = t0;
+	let t1;
+	if ($[0] !== a) {
+		t1 = _temp(a);
+		$[0] = a;
+		$[1] = t1;
+	} else {
+		t1 = $[1];
+	}
+	const logA = t1;
+	let t2;
+	if ($[2] !== b) {
+		t2 = _temp2(b);
+		$[2] = b;
+		$[3] = t2;
+	} else {
+		t2 = $[3];
+	}
+	const logB = t2;
+	const hasLogged = useRef(false);
+	let t3;
+	if ($[4] !== logA || $[5] !== logB) {
+		const log = _temp3(hasLogged, logA, logB);
+		t3 = <Stringify log={log} shouldInvokeFns={true} />;
+		$[4] = logA;
+		$[5] = logB;
+		$[6] = t3;
+	} else {
+		t3 = $[6];
+	}
+	return t3;
+}
+function _temp3(hasLogged, logA, logB) {
+	return () => {
+		if (!hasLogged.current) {
+			logA();
+			logB();
+			hasLogged.current = true;
+		}
+	};
+}
+function _temp2(b) {
+	return () => {
+		console.log(b.value);
+	};
+}
+function _temp(a) {
+	return () => {
+		console.log(a.value);
+	};
+}
+export const FIXTURE_ENTRYPOINT = {
+	fn: Component,
+	params: [{
+		a: { value: 1 },
+		b: { value: 2 }
+	}],
+	sequentialRenders: [{
+		a: { value: 1 },
+		b: { value: 2 }
+	}, {
+		a: { value: 3 },
+		b: { value: 4 }
+	}]
+};
+
+```

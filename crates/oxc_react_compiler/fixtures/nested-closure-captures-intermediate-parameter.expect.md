@@ -1,0 +1,48 @@
+## Input
+
+```javascript
+function Component() {
+  return ((count) => () => count++)(0);
+}
+
+
+const sproutInputs = [
+  [],
+  [],
+];
+export const FIXTURE_ENTRYPOINT = {
+  fn: args => {
+    "use no memo";
+    const counter = Component(...args);
+    return [counter(), counter()];
+  },
+  params: [sproutInputs[0]],
+  sequentialRenders: [sproutInputs[0], sproutInputs[0], ...sproutInputs.slice(1), sproutInputs.at(-1), sproutInputs[0]],
+};
+
+```
+
+## Code
+
+```javascript
+function Component() {
+	return ((count) => () => count++)(0);
+}
+const sproutInputs = [[], []];
+export const FIXTURE_ENTRYPOINT = {
+	fn: (args) => {
+		"use no memo";
+		const counter = Component(...args);
+		return [counter(), counter()];
+	},
+	params: [sproutInputs[0]],
+	sequentialRenders: [
+		sproutInputs[0],
+		sproutInputs[0],
+		...sproutInputs.slice(1),
+		sproutInputs.at(-1),
+		sproutInputs[0]
+	]
+};
+
+```

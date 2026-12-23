@@ -1,0 +1,65 @@
+## Input
+
+```javascript
+function component(a) {
+  let y = {b: {a}};
+  let x = function () {
+    y.b.a = 2;
+  };
+  x();
+  return y;
+}
+
+const sproutInputs = [
+  [1],
+  [11],
+];
+
+export const FIXTURE_ENTRYPOINT = {
+  fn: args => {
+    "use no memo";
+    return component(...args);
+  },
+  params: [sproutInputs[0]],
+  sequentialRenders: [sproutInputs[0], sproutInputs[0], sproutInputs[1], sproutInputs[1], sproutInputs[0]],
+};
+
+```
+
+## Code
+
+```javascript
+import { c as _c } from "react/compiler-runtime";
+function component(a) {
+	const $ = _c(2);
+	let y;
+	if ($[0] !== a) {
+		y = { b: { a } };
+		const x = function() {
+			y.b.a = 2;
+		};
+		x();
+		$[0] = a;
+		$[1] = y;
+	} else {
+		y = $[1];
+	}
+	return y;
+}
+const sproutInputs = [[1], [11]];
+export const FIXTURE_ENTRYPOINT = {
+	fn: (args) => {
+		"use no memo";
+		return component(...args);
+	},
+	params: [sproutInputs[0]],
+	sequentialRenders: [
+		sproutInputs[0],
+		sproutInputs[0],
+		sproutInputs[1],
+		sproutInputs[1],
+		sproutInputs[0]
+	]
+};
+
+```

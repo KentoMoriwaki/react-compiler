@@ -1,0 +1,62 @@
+## Input
+
+```javascript
+function Component(props) {
+  const a = 1;
+  const b = 2;
+  const x = {a: a, b: b};
+  return x;
+}
+
+const sproutInputs = [
+  [{}],
+  [{}],
+];
+
+export const FIXTURE_ENTRYPOINT = {
+  fn: args => {
+    "use no memo";
+    return Component(...args);
+  },
+  params: [sproutInputs[0]],
+  sequentialRenders: [sproutInputs[0], sproutInputs[0], sproutInputs[1], sproutInputs[1], sproutInputs[0]],
+};
+
+```
+
+## Code
+
+```javascript
+import { c as _c } from "react/compiler-runtime";
+function Component(props) {
+	const $ = _c(1);
+	let t0;
+	if ($[0] === Symbol.for("react.memo_cache_sentinel")) {
+		t0 = {
+			a: 1,
+			b: 2
+		};
+		$[0] = t0;
+	} else {
+		t0 = $[0];
+	}
+	const x = t0;
+	return x;
+}
+const sproutInputs = [[{}], [{}]];
+export const FIXTURE_ENTRYPOINT = {
+	fn: (args) => {
+		"use no memo";
+		return Component(...args);
+	},
+	params: [sproutInputs[0]],
+	sequentialRenders: [
+		sproutInputs[0],
+		sproutInputs[0],
+		sproutInputs[1],
+		sproutInputs[1],
+		sproutInputs[0]
+	]
+};
+
+```

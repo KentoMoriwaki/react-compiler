@@ -1,0 +1,50 @@
+## Input
+
+```tsx
+function Component({ flag }) {
+  let value;
+  declare const document: Document | undefined;
+  if (flag) value = typeof document === "undefined" ? "server" : document.nodeName;
+  return <div>{value}</div>;
+}
+
+export const FIXTURE_ENTRYPOINT = {
+  fn: Component,
+  params: [{ flag: true }],
+  sequentialRenders: [{ flag: true }, { flag: false }, { flag: true }],
+};
+
+```
+
+## Code
+
+```tsx
+import { c as _c } from "react/compiler-runtime";
+function Component(t0) {
+	const $ = _c(2);
+	const { flag } = t0;
+	let value;
+	if (flag) {
+		value = typeof document === "undefined" ? "server" : document.nodeName;
+	}
+	let t1;
+	if ($[0] !== value) {
+		t1 = <div>{value}</div>;
+		$[0] = value;
+		$[1] = t1;
+	} else {
+		t1 = $[1];
+	}
+	return t1;
+}
+export const FIXTURE_ENTRYPOINT = {
+	fn: Component,
+	params: [{ flag: true }],
+	sequentialRenders: [
+		{ flag: true },
+		{ flag: false },
+		{ flag: true }
+	]
+};
+
+```

@@ -1,0 +1,106 @@
+## Input
+
+```javascript
+import {createContext, useContext} from 'react';
+import {Stringify} from 'shared-runtime';
+
+const Ctx = createContext(null);
+
+function ReadCtx() {
+  const value = useContext(Ctx);
+  return <Stringify value={value} />;
+}
+
+function Component({a, label}) {
+  function render() {
+    'use no memo';
+    return (
+      <Ctx value={{a}}>
+        <ReadCtx />
+      </Ctx>
+    );
+  }
+  return <div data-label={label}>{render()}</div>;
+}
+
+export const FIXTURE_ENTRYPOINT = {
+  fn: Component,
+  params: [{a: 1, label: 'first'}],
+  sequentialRenders: [
+    {a: 1, label: 'first'},
+    {a: 1, label: 'second'},
+  ],
+};
+
+```
+
+## Code
+
+```javascript
+import { c as _c } from "react/compiler-runtime";
+import { createContext, useContext } from "react";
+import { Stringify } from "shared-runtime";
+const Ctx = createContext(null);
+function ReadCtx() {
+	const $ = _c(2);
+	const value = useContext(Ctx);
+	let t0;
+	if ($[0] !== value) {
+		t0 = <Stringify value={value} />;
+		$[0] = value;
+		$[1] = t0;
+	} else {
+		t0 = $[1];
+	}
+	return t0;
+}
+function Component(t0) {
+	const $ = _c(7);
+	const { a, label } = t0;
+	let t1;
+	if ($[0] !== a) {
+		t1 = function render() {
+			"use no memo";
+			return <Ctx value={{ a }}><ReadCtx /></Ctx>;
+		};
+		$[0] = a;
+		$[1] = t1;
+	} else {
+		t1 = $[1];
+	}
+	const render = t1;
+	let t2;
+	if ($[2] !== render) {
+		t2 = render();
+		$[2] = render;
+		$[3] = t2;
+	} else {
+		t2 = $[3];
+	}
+	let t3;
+	if ($[4] !== label || $[5] !== t2) {
+		t3 = <div data-label={label}>{t2}</div>;
+		$[4] = label;
+		$[5] = t2;
+		$[6] = t3;
+	} else {
+		t3 = $[6];
+	}
+	return t3;
+}
+export const FIXTURE_ENTRYPOINT = {
+	fn: Component,
+	params: [{
+		a: 1,
+		label: "first"
+	}],
+	sequentialRenders: [{
+		a: 1,
+		label: "first"
+	}, {
+		a: 1,
+		label: "second"
+	}]
+};
+
+```
