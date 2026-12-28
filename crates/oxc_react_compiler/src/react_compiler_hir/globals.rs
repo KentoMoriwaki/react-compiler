@@ -8,24 +8,24 @@
 //! Provides `DEFAULT_SHAPES` (built-in object shapes) and `DEFAULT_GLOBALS`
 //! (global variable types including React hooks and JS built-ins).
 
-use std::borrow::Cow;
-use std::sync::{Arc, LazyLock};
+use std::{
+    borrow::Cow,
+    sync::{Arc, LazyLock},
+};
 
 use oxc_str::{Ident, IdentHashMap};
 
-use crate::react_compiler_hir::Effect;
-use crate::react_compiler_hir::Type;
-use crate::react_compiler_hir::default_module_type_provider::default_module_type_provider;
-use crate::react_compiler_hir::environment::is_hook_name;
-use crate::react_compiler_hir::object_shape::*;
-use crate::react_compiler_hir::type_config::AliasingEffectConfig;
-use crate::react_compiler_hir::type_config::AliasingSignatureConfig;
-use crate::react_compiler_hir::type_config::ApplyArgConfig;
-use crate::react_compiler_hir::type_config::BuiltInTypeRef;
-use crate::react_compiler_hir::type_config::TypeConfig;
-use crate::react_compiler_hir::type_config::TypeReferenceConfig;
-use crate::react_compiler_hir::type_config::ValueKind;
-use crate::react_compiler_hir::type_config::ValueReason;
+use crate::react_compiler_hir::{
+    Effect, Type,
+    default_module_type_provider::default_module_type_provider,
+    environment::is_hook_name,
+    object_shape::*,
+    type_config::{
+        AliasingEffectConfig, AliasingSignatureConfig, ApplyArgConfig, BuiltInTypeRef, TypeConfig,
+        TypeReferenceConfig, ValueKind, ValueReason,
+    },
+};
+use PropDef::{Method, Value};
 
 /// Type alias matching TS `Global = BuiltInType | PolyType`.
 /// In the Rust port, both map to our `Type` enum.
@@ -92,27 +92,6 @@ impl<'a> GlobalRegistry<'a> {
         (!self.entries.is_empty() && self.entries.contains_key(key))
             || self.template_base.as_ref().is_some_and(|t| t.contains_key(key))
             || self.base.is_some_and(|b| b.contains_key(key))
-    }
-
-    /// Iterate over all keys in the registry (entries + template + base).
-    /// Keys in higher layers that shadow lower layers appear only once.
-    pub fn keys(&self) -> impl Iterator<Item = &str> {
-        let tpl_keys = self
-            .template_base
-            .iter()
-            .flat_map(|t| t.keys())
-            .filter(|k| self.entries.is_empty() || !self.entries.contains_key(k.as_str()))
-            .map(Ident::as_str);
-        let base_keys = self
-            .base
-            .into_iter()
-            .flat_map(|b| b.keys())
-            .filter(|k| {
-                (self.entries.is_empty() || !self.entries.contains_key(k.as_str()))
-                    && !self.template_base.as_ref().is_some_and(|t| t.contains_key(k.as_str()))
-            })
-            .map(Ident::as_str);
-        self.entries.keys().map(Ident::as_str).chain(tpl_keys).chain(base_keys)
     }
 
     /// Consume the registry and return the local entries map.
@@ -466,8 +445,6 @@ enum PropDef {
     Method(&'static str, MethodDef),
     Value(&'static str, TypeDef),
 }
-
-use PropDef::{Method, Value};
 
 /// A built-in object shape: shape id plus property table.
 struct ShapeDef {

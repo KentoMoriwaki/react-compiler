@@ -75,8 +75,10 @@ jobs:
       - name: Pack
         working-directory: napi/transform-react
         run: |
+          # The Node wrapper can lag behind the bundled compiler crate.
+          version=$(python3 -c 'import tomllib; print(tomllib.load(open("../../crates/oxc_react_compiler/Cargo.toml", "rb"))["package"]["version"])')
           npm pkg set \
-            "version=$(node -p 'require("./package.json").version')-memo-ir.${GITHUB_REF_NAME#memo-ir-v}" \
+            "version=${version}-memo-ir.${GITHUB_REF_NAME#memo-ir-v}" \
             "repository.url=git+https://github.com/$GITHUB_REPOSITORY.git" \
             "bugs=https://github.com/$GITHUB_REPOSITORY/issues" \
             "homepage=https://github.com/$GITHUB_REPOSITORY" \
